@@ -134,5 +134,6 @@
   "nativePlugin.allow": "Autoriser",
   "nativePlugin.restoreTitle": "Restaurer la sauvegarde chiffrée ?",
   "nativePlugin.restoreMessage": "Remplacer les connexions, configurations de plugins et données protégées ? Les tâches des plugins seront arrêtées.\n\nSource : {{source}}\nDate : {{date}}\nHôtes : {{hosts}}\nDossiers : {{folders}}",
-  "nativePlugin.restore": "Restaurer"
+  "nativePlugin.restore": "Restaurer",
+  "connectionHome": "Accueil"
 }

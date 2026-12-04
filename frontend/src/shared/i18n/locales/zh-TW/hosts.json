@@ -222,5 +222,16 @@
   "moveIntoFolder": "移入 {{name}}",
   "dragOrganizationHint": "拖到插入線排序，拖到資料夾移入，Esc 取消",
   "moveToRoot": "移到根目錄",
-  "moreActions": "更多操作"
+  "moreActions": "更多操作",
+  "resizeDirectories": "調整目錄面板寬度",
+  "filterCurrentList": "篩選目前清單",
+  "connectionAddress": "連線位址",
+  "actionsForHost": "{{name}} 的操作",
+  "emptyDirectory": "此目錄尚無主機",
+  "moveToDirectory": "移至目錄",
+  "move": "移動",
+  "hostListCount_one": "{{count}} 臺主機",
+  "hostListCount_other": "{{count}} 臺主機",
+  "connectSelectedHint": "↵ 連線至選取的主機",
+  "lastConnected": "最近連線"
 }

@@ -134,5 +134,6 @@
   "nativePlugin.allow": "Erlauben",
   "nativePlugin.restoreTitle": "Verschlüsseltes Backup wiederherstellen?",
   "nativePlugin.restoreMessage": "Gespeicherte Verbindungen, Plugin-Einstellungen und geschützte Daten ersetzen? Laufende Plugin-Aufgaben werden beendet.\n\nQuelle: {{source}}\nDatum: {{date}}\nHosts: {{hosts}}\nOrdner: {{folders}}",
-  "nativePlugin.restore": "Wiederherstellen"
+  "nativePlugin.restore": "Wiederherstellen",
+  "connectionHome": "Startseite"
 }

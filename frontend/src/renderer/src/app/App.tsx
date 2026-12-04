@@ -25,8 +25,6 @@ import { AppProviders } from './AppProviders'
 import { AppAppearance } from './AppAppearance'
 import { AppShell } from '../components/layout/AppShell'
 import { platformFeatures } from '../../../shared/platformFeatures'
-import { SourceSidebar } from '../components/sidebar/SourceSidebar'
-import { ConnectionWelcome } from '../components/sidebar/ConnectionWelcome'
 import { SettingsPage } from '../components/settings/SettingsPage'
 import type { PaletteCommand } from '../components/common/paletteSearch'
 import { CommandPalette } from '../components/common/CommandPalette'
@@ -35,7 +33,8 @@ import {
   type ConnectionView,
 } from '../features/workspace/ConnectionWorkspace'
 import { WorkspaceTabsBar } from '../features/workspace/WorkspaceTabsBar'
-import { useConnectionSidebar } from '../features/workspace/useConnectionSidebar'
+import { ConnectionHome } from '../features/workspace/ConnectionHome'
+import { WorkspaceApplicationMenu } from '../features/workspace/WorkspaceApplicationMenu'
 import { useSidebarWidth } from '../features/workspace/useSidebarWidth'
 import { useWorkspaceTabs } from '../features/workspace/useWorkspaceTabs'
 import { useHostWorkbench } from '../features/hosts/hooks/useHostWorkbench'
@@ -131,8 +130,6 @@ function Workbench({
       }),
     [],
   )
-  const sidebar = useConnectionSidebar()
-  const [locateRequest, setLocateRequest] = useState<{ hostID: string } | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const plugins = usePluginCatalog()
   const [pluginHostIDs, setPluginHostIDs] = useState<Record<string, string | undefined>>({})
@@ -361,7 +358,6 @@ function Workbench({
       closingConnections.current.delete(id)
     }
   }
-  const { activeView, setActiveView } = library
   const unavailable = () => notifyUnavailable(t('common:hostManagement'))
   const noticeShown = useRef(false)
   useEffect(() => {
@@ -380,7 +376,6 @@ function Workbench({
   }, [])
   function activateHosts() {
     tabs.setActiveWorkspaceTab('home')
-    sidebar.revealSearch()
   }
   function openSettings() {
     void integration.refresh()
@@ -411,7 +406,6 @@ function Workbench({
     })
   }
   function closeSettings() {
-    if (activeView === 'settings') setActiveView('all')
     tabs.removeTabs(['settings'])
   }
   async function closeTabs(ids: (typeof tabs.activeWorkspaceTab)[]) {
@@ -419,7 +413,6 @@ function Workbench({
       if (id.startsWith('terminal:') && !(await closeConnection(id.slice(9)))) return
     }
     tabs.removeTabs(ids.filter((id) => !id.startsWith('terminal:')))
-    if (ids.includes('settings') && activeView === 'settings') setActiveView('all')
   }
   function adjacent(direction: -1 | 1) {
     const next = tabs.adjacentTab(direction)
@@ -440,8 +433,6 @@ function Workbench({
         if (!isSettings) toggleInspector()
         break
       case 'toggle-sidebar':
-        if (!isSettings) sidebar.toggle()
-        break
       case 'hosts':
         activateHosts()
         break
@@ -592,7 +583,7 @@ function Workbench({
     },
     ...getCommands(settings, bootstrap.info.platform)
       .filter(({ id }) => {
-        if (id === 'search' || id === 'command-palette' || id.startsWith('tab-')) return false
+        if (id === 'search' || id === 'command-palette' || id === 'hosts' || id.startsWith('tab-')) return false
         if (id === 'next-connection-view') return !!activeConnectionID
         if (id === 'new-terminal') return bootstrap.info.localTerminalAvailable
         if (id === 'split-vertical' || id === 'split-horizontal') return isTerminal
@@ -614,8 +605,7 @@ function Workbench({
           (
             {
               settings: '设置 preferences',
-              hosts: '主机',
-              'toggle-sidebar': '侧边栏 展开 收起 collapse expand sidebar',
+              'toggle-sidebar': '首页 主机 home connections',
               find: '搜索 查找',
               'new-terminal': '终端 本地 shell',
               'split-vertical': '分屏 right',
@@ -757,20 +747,17 @@ function Workbench({
       <AppShell
         platform={bootstrap.info.platform}
         style={{}}
-        sidebarWidth={sidebar.preferredWidth}
-        sidebarCollapsed={sidebar.collapsed}
-        onToggleSidebar={sidebar.toggle}
-        toggleSidebarShortcut={settings.toggleSidebarShortcut}
+        onOpenHome={activateHosts}
+        homeShortcut={settings.toggleSidebarShortcut}
         mode={
           isSettings
             ? 'settings'
             : isFiles
               ? 'files'
-              : isTerminal || isPluginView || isConnectionPlugin
+              : isTerminal || isPluginView || isConnectionPlugin || isPluginWorkspace
                 ? 'terminal'
                 : 'home'
         }
-        onSidebarWidthCommit={sidebar.commitWidth}
         inspector={library.renderHostInspector(inspectorHostID)}
         inspectorWidth={inspectorWidth}
         toggleInspectorShortcut={settings.toggleInspectorShortcut}
@@ -802,11 +789,10 @@ function Workbench({
             onCloseFiles={(id) => closeTabs([id])}
             onOpenFiles={(host) => void openFiles(host.id)}
             onOpenFilesSplit={unavailable}
-            onCopyCommand={(host) => void library.sidebarProps.onCopySSHCommand(host.id)}
-            onLocateHost={(hostID, tabID) => {
-              if (isSettings) tabs.setActiveWorkspaceTab(tabID)
-              sidebar.reveal()
-              setLocateRequest({ hostID })
+            onCopyCommand={(host) => void library.home.onCopySSHCommand(host.id)}
+            onLocateHost={(hostID) => {
+              activateHosts()
+              library.home.locateHost(hostID)
             }}
             onReconnect={unavailable}
             onCloseAll={() => closeTabs(tabs.closableTabs())}
@@ -820,21 +806,16 @@ function Workbench({
             onScroll={tabs.scrollWorkspaceTabs}
             onOpenLocalTerminal={() => void terminal.open({ kind: 'local' })}
             onOpenSearch={() => showSearch()}
-          />
-        }
-        sidebar={
-          <SourceSidebar
-            {...library.sidebarProps}
-            platform={bootstrap.info.platform}
-            currentHostID={activeHostID}
-            locateRequest={locateRequest}
-            activeView={isSettings ? 'settings' : library.activeView}
-            syncStatus={integration.status?.sync ?? null}
-            quickBackupPhase={null}
-            pluginActions={<PluginActions location="sidebar" onOpen={openPlugin} />}
-            onOpenSettings={openSettings}
-            onBackUpToICloud={() => integration.backup()}
-            onExportOpenSSHConfig={integration.exportSSH}
+            applicationMenu={
+              <WorkspaceApplicationMenu
+                platform={bootstrap.info.platform}
+                busy={integration.busy || library.busy}
+                onOpenSettings={openSettings}
+                onOpenPlugin={openPlugin}
+                onBackUp={() => void integration.backup()}
+                onExport={() => void integration.exportSSH()}
+              />
+            }
           />
         }
         content={
@@ -894,28 +875,11 @@ function Workbench({
                 />
               </div>
             )}
-            <div
-              className="workspace-welcome-pane relative h-full min-h-0 min-w-0"
-              style={{
-                display: tabs.activeWorkspaceTab === 'home' ? 'flex' : 'none',
-              }}
-              aria-hidden={tabs.activeWorkspaceTab !== 'home'}
-            >
-              <div className="min-h-0 min-w-0 flex-1 overflow-auto">
-                <ConnectionWelcome
-                  hosts={library.hosts}
-                  searchShortcut={settings.commandPaletteShortcut}
-                  onConnect={library.sidebarProps.onConnectHost}
-                  onCreate={() => library.sidebarProps.onCreateHost('')}
-                  onSearch={() => showSearch()}
-                  onLocalTerminal={
-                    bootstrap.info.localTerminalAvailable
-                      ? () => void terminal.open({ kind: 'local' })
-                      : undefined
-                  }
-                />
-              </div>
-            </div>
+            <ConnectionHome
+              library={library.home}
+              active={tabs.activeWorkspaceTab === 'home'}
+              connectionAvailable={status.connectionFeaturesAvailable}
+            />
           </>
         }
       />

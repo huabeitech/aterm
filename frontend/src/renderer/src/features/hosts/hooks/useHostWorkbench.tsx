@@ -1,7 +1,7 @@
 import { t } from '../../../../../shared/i18n'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -24,6 +24,8 @@ import {
   buildDirectoryOptions
 } from '../../directories/model/directoryModel'
 import { buildSSHCommand } from '../model/sshCommand'
+import { compareAllHosts, compareHostsInScope, hostSortScope, timestampValue } from '../model/hostModel'
+import { searchHosts } from '../../../components/hosts/hostSearch'
 import { HostDetailsToolbar } from '../components/HostInspector/HostDetailsToolbar'
 import { HostDetails } from '../components/HostInspector/HostDetails'
 import { BatchAddHostsModal } from '../../../components/hosts/BatchAddHostsModal'
@@ -56,7 +58,6 @@ export function useHostWorkbench(
   revealInspector: (id: string) => void,
   renderPluginActions: (id: string, disabled: boolean) => import("react").ReactNode
 ) {
-  useTranslation()
   const { modal, message, notification } = useAppUI()
   const hostRepo = useHostRepository(),
     dirRepo = useDirectoryRepository()
@@ -71,8 +72,31 @@ export function useHostWorkbench(
     draggingHostIDs,
     setDraggingHostIDs
   } = hostRepo
-  const { directories, activeView, setActiveView, activeDirectoryID, setActiveDirectoryID } =
-    dirRepo
+  const { directories, activeView, setActiveView, activeDirectoryID, setActiveDirectoryID } = dirRepo
+  const { i18n } = useTranslation()
+  const [query, setQuery] = useState('')
+  const [nameSort, setNameSort] = useState<'ascending' | 'descending' | null>(null)
+  const [locatedHost, setLocatedHost] = useState<{ id: string } | null>(null)
+  const directoryTree = useMemo(() => buildDirectoryTree(directories), [directories])
+  const homeHosts = useMemo(() => {
+    const scope = hostSortScope(activeView, activeDirectoryID)
+    let visible = scope
+      ? hosts.filter((host) => host.directoryID === scope.id)
+      : activeView === 'recent'
+        ? hosts.filter((host) => timestampValue(host.lastUsedAt) > 0)
+        : [...hosts]
+    if (query.trim()) visible = searchHosts(visible, query).map(({ host }) => host)
+    if (nameSort) {
+      const collator = new Intl.Collator(i18n.language, { numeric: true })
+      const direction = nameSort === 'ascending' ? 1 : -1
+      return visible.sort((a, b) => direction * collator.compare(a.name, b.name))
+    }
+    if (query.trim() && activeView !== 'recent') return visible
+    if (scope) return visible.sort((a, b) => compareHostsInScope(a, b, scope))
+    if (activeView === 'recent') return visible.sort(compareAllHosts)
+    const collator = new Intl.Collator(i18n.language, { numeric: true })
+    return visible.sort((a, b) => collator.compare(a.name, b.name))
+  }, [hosts, activeView, activeDirectoryID, query, nameSort, i18n.language])
   const [busyAction, setBusyAction] = useState<BusyAction>(null)
   const [loading, setLoading] = useState(true)
   const [editorMode, setEditorMode] = useState<EditorMode>('view')
@@ -84,7 +108,11 @@ export function useHostWorkbench(
   const { ensureSecureDataUnlocked } = useSecureData(setBusyAction)
   const selected = hosts.find((h) => h.id === selectedID) ?? null
   const visibleSelectedIDs = selectedHostIDs.filter((id) => hosts.some((h) => h.id === id))
-  const selectedInspectorHostID = visibleSelectedIDs.length === 1 ? visibleSelectedIDs[0] : undefined
+  const homeSelectedIDs = useMemo(() => {
+    const visibleIDs = new Set(homeHosts.map((host) => host.id))
+    return selectedHostIDs.filter((id) => visibleIDs.has(id))
+  }, [homeHosts, selectedHostIDs])
+  const selectedInspectorHostID = homeSelectedIDs.length === 1 ? homeSelectedIDs[0] : undefined
   const reportSuccess = (text: string) => {
     void message.success(text)
   }
@@ -119,7 +147,7 @@ export function useHostWorkbench(
     modal,
     hosts,
     selected,
-    filteredHosts: hosts,
+    filteredHosts: homeHosts,
     visibleSelectedIDs,
     selectedID,
     selectionAnchorID,
@@ -165,17 +193,35 @@ export function useHostWorkbench(
     reportError
   })
   function selectView(view: ViewID) {
+    setQuery('')
+    setNameSort(null)
+    setSelectedHostIDs([])
+    setSelectionAnchorID(null)
     setActiveView(view)
     setActiveDirectoryID(null)
     setInspectorOpen(false)
     setEditorMode('view')
   }
   function selectDirectory(id: string) {
+    setQuery('')
+    setNameSort(null)
     setSelectedHostIDs([])
+    setSelectionAnchorID(null)
     setActiveView('directory')
     setActiveDirectoryID(id)
     setInspectorOpen(false)
     setEditorMode('view')
+  }
+  function locateHost(id: string) {
+    const host = hosts.find((entry) => entry.id === id)
+    if (!host) return
+    if (directoryTree.some(({ directory }) => directory.id === host.directoryID))
+      selectDirectory(host.directoryID)
+    else selectView('all')
+    setSelectedID(id)
+    setSelectedHostIDs([id])
+    setSelectionAnchorID(id)
+    setLocatedHost({ id })
   }
   async function copySSHCommand(id: string) {
     const h = hosts.find((h) => h.id === id)
@@ -202,17 +248,10 @@ export function useHostWorkbench(
       return null
     }
   }
-  const directoryOptions = buildDirectoryOptions(directories)
-  const sidebarProps = {
-    selectedHostID: selectedID,
-    hosts,
+  const directoryOptions = useMemo(() => buildDirectoryOptions(directories), [directories])
+  const homeActions = {
     loading,
-    selectedHostIDs,
-    onSelectHost: (id: string, ids: string[]) => {
-      setSelectedID(id)
-      setSelectedHostIDs(ids)
-      setInspectorOpen(false)
-    },
+    onSelectHost: editor.selectHost,
     onCreateHost: editor.startCreate,
     onEditHost: editor.startEditHost,
     onRenameHost: editor.renameHost,
@@ -232,12 +271,10 @@ export function useHostWorkbench(
     onReorderHosts: directory.reorderHostsInScope,
     activeView,
     activeDirectoryID,
-    directoryTree: buildDirectoryTree(directories),
+    directoryTree,
     directoryEditor: dirRepo.directoryEditor,
-    directoryDropTarget: dirRepo.directoryDropTarget,
     draggingDirectoryID: dirRepo.draggingDirectoryID,
     draggingHostIDs,
-    hostDropTargetID: dirRepo.hostDropTargetID,
     busyAction,
     onSelectView: selectView,
     onSelectDirectory: selectDirectory,
@@ -248,11 +285,8 @@ export function useHostWorkbench(
     onCancelDirectoryEditor: () => dirRepo.setDirectoryEditor(null),
     onDeleteDirectory: directory.deleteDirectory,
     onDirectoryDragStart: directory.startDirectoryDrag,
-    onDirectoryDragOver: directory.updateDirectoryDrop,
     onDirectoryDrop: directory.dropDirectory,
-    onDirectoryDragEnd: directory.finishDirectoryDrag,
-    onHostDragOver: directory.updateHostDrop,
-    onHostDrop: directory.dropHosts
+    onDirectoryDragEnd: directory.finishDirectoryDrag
   }
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
@@ -275,7 +309,7 @@ export function useHostWorkbench(
   const editorOpen =
     inspectorOpen && (editorMode === 'create' || (editorMode === 'edit' && !!selected))
   function renderHostInspector(activeHostID?: string) {
-    const count = activeHostID ? 1 : visibleSelectedIDs.length
+    const count = activeHostID ? 1 : homeSelectedIDs.length
     const hostID = activeHostID ?? selectedInspectorHostID
     const host = hosts.find((item) => item.id === hostID)
     if (!host) {
@@ -393,8 +427,6 @@ export function useHostWorkbench(
     </>
   )
   function prepareSettings() {
-    setActiveView('settings')
-    setActiveDirectoryID(null)
     setEditorMode('view')
     setInspectorOpen(false)
   }
@@ -405,13 +437,22 @@ export function useHostWorkbench(
     prepareSettings,
     overlayOpen: editorOpen || batchAddOpen,
     hosts,
-    activeView,
-    setActiveView,
-    sidebarProps,
+    home: {
+      ...homeActions,
+      homeHosts,
+      selectedID,
+      selectedIDs: homeSelectedIDs,
+      directoryOptions,
+      query,
+      setQuery,
+      nameSort,
+      setNameSort,
+      locatedHost,
+      locateHost,
+      reorderScope: query.trim() || nameSort ? null : hostSortScope(activeView, activeDirectoryID)
+    },
     overlays,
     busy: !!busyAction,
-    selectView,
-    selectDirectory,
     selectedInspectorHostID,
     renderHostInspector
   }

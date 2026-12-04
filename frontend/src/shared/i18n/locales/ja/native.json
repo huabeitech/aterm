@@ -134,5 +134,6 @@
   "nativePlugin.allow": "許可",
   "nativePlugin.restoreTitle": "暗号化バックアップを復元しますか？",
   "nativePlugin.restoreMessage": "保存した接続、プラグイン設定、保護されたデータを置き換えますか？実行中のプラグインタスクは停止します。\n\nソース：{{source}}\n日付：{{date}}\nホスト：{{hosts}}\nフォルダ：{{folders}}",
-  "nativePlugin.restore": "復元"
+  "nativePlugin.restore": "復元",
+  "connectionHome": "ホーム"
 }

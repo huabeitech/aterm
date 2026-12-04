@@ -230,5 +230,17 @@
   "moveIntoFolder": "Déplacer dans {{name}}",
   "dragOrganizationHint": "Déposez sur une ligne pour trier ou sur un dossier pour déplacer. Échap annule.",
   "moveToRoot": "Déplacer à la racine",
-  "moreActions": "Autres actions"
+  "moreActions": "Autres actions",
+  "resizeDirectories": "Redimensionner le panneau des dossiers",
+  "filterCurrentList": "Filtrer cette liste",
+  "connectionAddress": "Adresse de connexion",
+  "actionsForHost": "Actions pour {{name}}",
+  "emptyDirectory": "Aucun hôte dans ce dossier",
+  "moveToDirectory": "Déplacer vers un dossier",
+  "move": "Déplacer",
+  "hostListCount_one": "{{count}} hôte",
+  "hostListCount_other": "{{count}} hôtes",
+  "connectSelectedHint": "↵ Se connecter à l’hôte sélectionné",
+  "hostListCount_many": "{{count}} hôtes",
+  "lastConnected": "Dernière connexion"
 }

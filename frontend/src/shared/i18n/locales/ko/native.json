@@ -134,5 +134,6 @@
   "nativePlugin.allow": "허용",
   "nativePlugin.restoreTitle": "암호화된 백업을 복원하시겠습니까?",
   "nativePlugin.restoreMessage": "저장된 연결, 플러그인 설정 및 보호된 데이터를 교체하시겠습니까? 실행 중인 플러그인 작업이 중지됩니다.\n\n출처: {{source}}\n날짜: {{date}}\n호스트: {{hosts}}\n폴더: {{folders}}",
-  "nativePlugin.restore": "복원"
+  "nativePlugin.restore": "복원",
+  "connectionHome": "홈"
 }

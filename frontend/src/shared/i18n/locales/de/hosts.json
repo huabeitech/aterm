@@ -222,5 +222,16 @@
   "moveIntoFolder": "In {{name}} verschieben",
   "dragOrganizationHint": "Zum Sortieren auf eine Linie, zum Verschieben auf einen Ordner ziehen. Esc bricht ab.",
   "moveToRoot": "In den Stammordner verschieben",
-  "moreActions": "Weitere Aktionen"
+  "moreActions": "Weitere Aktionen",
+  "resizeDirectories": "Breite des Verzeichnisbereichs ändern",
+  "filterCurrentList": "Diese Liste filtern",
+  "connectionAddress": "Verbindungsadresse",
+  "actionsForHost": "Aktionen für {{name}}",
+  "emptyDirectory": "Keine Hosts in diesem Verzeichnis",
+  "moveToDirectory": "In Verzeichnis verschieben",
+  "move": "Verschieben",
+  "hostListCount_one": "{{count}} Host",
+  "hostListCount_other": "{{count}} Hosts",
+  "connectSelectedHint": "↵ Mit ausgewähltem Host verbinden",
+  "lastConnected": "Letzte Verbindung"
 }

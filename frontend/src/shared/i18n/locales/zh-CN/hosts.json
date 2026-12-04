@@ -222,5 +222,16 @@
   "moveIntoFolder": "移入 {{name}}",
   "dragOrganizationHint": "拖到插入线排序，拖到文件夹移入，Esc 取消",
   "moveToRoot": "移到根目录",
-  "moreActions": "更多操作"
+  "moreActions": "更多操作",
+  "resizeDirectories": "调整目录面板宽度",
+  "filterCurrentList": "筛选当前列表",
+  "connectionAddress": "连接地址",
+  "actionsForHost": "{{name}} 的操作",
+  "emptyDirectory": "此目录暂无主机",
+  "moveToDirectory": "移动到目录",
+  "move": "移动",
+  "hostListCount_one": "{{count}} 台主机",
+  "hostListCount_other": "{{count}} 台主机",
+  "connectSelectedHint": "↵ 连接选中的主机",
+  "lastConnected": "最近连接"
 }

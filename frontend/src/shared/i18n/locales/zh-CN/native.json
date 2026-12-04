@@ -134,5 +134,6 @@
   "nativePlugin.allow": "允许",
   "nativePlugin.restoreTitle": "恢复加密备份？",
   "nativePlugin.restoreMessage": "替换已保存的连接、插件配置和受保护数据？正在运行的插件任务将停止。\n\n来源：{{source}}\n日期：{{date}}\n主机：{{hosts}}\n文件夹：{{folders}}",
-  "nativePlugin.restore": "恢复"
+  "nativePlugin.restore": "恢复",
+  "connectionHome": "首页"
 }

@@ -222,5 +222,16 @@
   "moveIntoFolder": "{{name}}(으)로 이동",
   "dragOrganizationHint": "선에 놓아 정렬하거나 폴더에 놓아 이동하세요. Esc로 취소합니다.",
   "moveToRoot": "루트 폴더로 이동",
-  "moreActions": "추가 작업"
+  "moreActions": "추가 작업",
+  "resizeDirectories": "디렉터리 패널 너비 조절",
+  "filterCurrentList": "현재 목록 필터링",
+  "connectionAddress": "연결 주소",
+  "actionsForHost": "{{name}} 작업",
+  "emptyDirectory": "이 디렉터리에 호스트가 없습니다",
+  "moveToDirectory": "디렉터리로 이동",
+  "move": "이동",
+  "hostListCount_one": "호스트 {{count}}개",
+  "hostListCount_other": "호스트 {{count}}개",
+  "connectSelectedHint": "↵ 선택한 호스트에 연결",
+  "lastConnected": "최근 연결"
 }

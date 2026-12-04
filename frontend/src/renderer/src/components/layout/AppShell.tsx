@@ -1,5 +1,5 @@
 import { t } from '../../../../shared/i18n'
-import { PanelLeft, PanelRight } from 'lucide-react'
+import { House, PanelRight } from 'lucide-react'
 import { IconButton, Tip } from '@/components/ui/desktop'
 import { formatCommandPaletteShortcut } from '../common/commandPaletteShortcut'
 import { cn } from '@/lib/utils'
@@ -11,14 +11,11 @@ export type WorkspaceMode = 'home' | 'terminal' | 'files' | 'settings'
 
 type AppShellProps = {
   style: React.CSSProperties
-  sidebarWidth: number
-  sidebarCollapsed: boolean
-  onToggleSidebar: () => void
-  toggleSidebarShortcut: string
+  onOpenHome: () => void
+  homeShortcut: string
   mode: WorkspaceMode
   platform: string
   header: ReactNode
-  sidebar: ReactNode
   content: ReactNode
   inspector: ReactNode
   inspectorWidth: number
@@ -26,31 +23,25 @@ type AppShellProps = {
   inspectorOpen: boolean
   onToggleInspector: () => void
   onInspectorWidthCommit: (width: number) => void
-  onSidebarWidthCommit: (width: number) => void
 }
 
 export function AppShell({
   style,
-  sidebarWidth,
-  sidebarCollapsed,
-  onToggleSidebar,
-  toggleSidebarShortcut,
+  onOpenHome,
+  homeShortcut,
   mode,
   platform,
   header,
-  sidebar,
   content,
   inspector,
   inspectorWidth,
   toggleInspectorShortcut,
   inspectorOpen,
   onToggleInspector,
-  onInspectorWidthCommit,
-  onSidebarWidthCommit
+  onInspectorWidthCommit
 }: AppShellProps) {
-  const sidebarsAvailable = mode !== 'settings'
-  const sidebarHidden = !sidebarsAvailable || sidebarCollapsed
-  const sidebarLabel = t(sidebarCollapsed ? 'hosts:showSidebar' : 'hosts:hideSidebar')
+  const inspectorAvailable = mode !== 'settings'
+  const homeLabel = t('native:connectionHome')
   const inspectorLabel = t(inspectorOpen ? 'hosts:hideHostDetails' : 'hosts:showHostDetails')
   const toggleWindowMaximise = (event: MouseEvent<HTMLElement>) => {
     const target = event.target as HTMLElement
@@ -81,22 +72,17 @@ export function AppShell({
         )}
         onDoubleClick={toggleWindowMaximise}
       >
-        {sidebarsAvailable && (
-          <Tip title={`${sidebarLabel} (${formatCommandPaletteShortcut(toggleSidebarShortcut)})`}>
-            <IconButton
-              className="mr-2 h-7 shrink-0 rounded-[7px] border border-transparent text-[var(--mac-secondary-text)] hover:bg-[var(--workspace-tab-hover-background)] hover:border-[var(--workspace-tab-hover-border)] hover:text-[var(--mac-text)] aria-pressed:bg-[var(--workspace-tab-active-background)] aria-pressed:border-[var(--workspace-tab-active-border)] aria-pressed:text-[var(--workspace-tab-active-text)] aria-pressed:shadow-[var(--workspace-tab-active-shadow)] [-webkit-app-region:no-drag]"
-              data-action="toggle-sidebar"
-              aria-label={sidebarLabel}
-              aria-expanded={!sidebarCollapsed}
-              aria-pressed={!sidebarCollapsed}
-              aria-controls="connection-sidebar"
-              icon={<PanelLeft size={16} />}
-              onClick={onToggleSidebar}
-            />
-          </Tip>
-        )}
+        <Tip title={`${homeLabel} (${formatCommandPaletteShortcut(homeShortcut)})`}>
+          <IconButton
+            className="mr-2 h-7 shrink-0 rounded-[7px] border border-transparent text-[var(--mac-secondary-text)] hover:bg-[var(--workspace-tab-hover-background)] hover:border-[var(--workspace-tab-hover-border)] hover:text-[var(--mac-text)] aria-[current=page]:bg-[var(--workspace-tab-active-background)] aria-[current=page]:border-[var(--workspace-tab-active-border)] aria-[current=page]:text-[var(--workspace-tab-active-text)] aria-[current=page]:shadow-[var(--workspace-tab-active-shadow)] [-webkit-app-region:no-drag]"
+            aria-label={homeLabel}
+            aria-current={mode === 'home' ? 'page' : undefined}
+            icon={<House size={16} />}
+            onClick={onOpenHome}
+          />
+        </Tip>
         {header}
-        {sidebarsAvailable && (
+        {inspectorAvailable && (
           <Tip title={`${inspectorLabel} (${formatCommandPaletteShortcut(toggleInspectorShortcut)})`}>
             <IconButton
               className="ml-2 h-7 shrink-0 rounded-[7px] border border-transparent text-[var(--mac-secondary-text)] hover:bg-[var(--workspace-tab-hover-background)] aria-pressed:bg-[var(--workspace-tab-active-background)] aria-pressed:border-[var(--workspace-tab-active-border)] [-webkit-app-region:no-drag]"
@@ -111,25 +97,19 @@ export function AppShell({
         )}
       </header>
       <SidebarLayout
-        preferredWidth={sidebarWidth}
-        hidden={sidebarHidden}
-        onWidthCommit={onSidebarWidthCommit}
-        sidebar={sidebar}
+        side="right"
+        sidebarID="host-inspector-sidebar"
+        preferredWidth={inspectorWidth}
+        hidden={!inspectorAvailable || !inspectorOpen}
+        minimumContentWidth={mode === 'home' ? 640 : 440}
+        onWidthCommit={onInspectorWidthCommit}
+        sidebar={
+          <aside aria-label={t('hosts:hostDetails')} className="min-w-0 min-h-0">
+            {inspector}
+          </aside>
+        }
       >
-        <SidebarLayout
-          side="right"
-          sidebarID="host-inspector-sidebar"
-          preferredWidth={inspectorWidth}
-          hidden={!sidebarsAvailable || !inspectorOpen}
-          onWidthCommit={onInspectorWidthCommit}
-          sidebar={
-            <aside aria-label={t('hosts:hostDetails')} className="min-w-0 min-h-0">
-              {inspector}
-            </aside>
-          }
-        >
-          {content}
-        </SidebarLayout>
+        {content}
       </SidebarLayout>
     </main>
   )

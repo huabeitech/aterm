@@ -134,5 +134,6 @@
   "nativePlugin.allow": "允許",
   "nativePlugin.restoreTitle": "還原加密備份？",
   "nativePlugin.restoreMessage": "取代已儲存的連線、外掛程式設定和受保護資料？執行中的外掛程式工作將停止。\n\n來源：{{source}}\n日期：{{date}}\n主機：{{hosts}}\n資料夾：{{folders}}",
-  "nativePlugin.restore": "還原"
+  "nativePlugin.restore": "還原",
+  "connectionHome": "首頁"
 }

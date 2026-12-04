@@ -230,5 +230,17 @@
   "moveIntoFolder": "Mover a {{name}}",
   "dragOrganizationHint": "Suelte en una línea para ordenar o en una carpeta para mover. Esc cancela.",
   "moveToRoot": "Mover a la carpeta raíz",
-  "moreActions": "Más acciones"
+  "moreActions": "Más acciones",
+  "resizeDirectories": "Cambiar el ancho del panel de directorios",
+  "filterCurrentList": "Filtrar esta lista",
+  "connectionAddress": "Dirección de conexión",
+  "actionsForHost": "Acciones para {{name}}",
+  "emptyDirectory": "No hay hosts en este directorio",
+  "moveToDirectory": "Mover al directorio",
+  "move": "Mover",
+  "hostListCount_one": "{{count}} host",
+  "hostListCount_other": "{{count}} hosts",
+  "connectSelectedHint": "↵ Conectar al host seleccionado",
+  "hostListCount_many": "{{count}} hosts",
+  "lastConnected": "Última conexión"
 }

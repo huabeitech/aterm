@@ -1,7 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SidebarUtilityIcon } from '../../components/sidebar/SidebarUtilityIcon'
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { Box } from 'lucide-react'
 import type {
   JsonValue,
@@ -50,23 +49,7 @@ export function PluginActions({
             .map((v) => {
               const label = pluginTitle(p, v.title, i18n.resolvedLanguage ?? i18n.language)
               const open = () => onOpen(p.manifest.id, v.id, hostID)
-              return location === 'sidebar' ? (
-                <Tooltip key={`${p.manifest.id}:${v.id}`}>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      className="sidebar-utility-button sidebar-utility-icon"
-                      aria-label={label}
-                      onClick={open}
-                    >
-                      <PluginIcon view={v} />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" sideOffset={8}>
-                    {label}
-                  </TooltipContent>
-                </Tooltip>
-              ) : location === 'host.details' ? (
+              return location === 'host.details' ? (
                 <Tip key={`${p.manifest.id}:${v.id}`} title={label}>
                   <IconButton
                     className="size-6 min-w-6 rounded-md p-0 text-muted-foreground"

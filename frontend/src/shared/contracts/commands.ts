@@ -64,7 +64,7 @@ export function getCommandDefinitions(settings: Preferences, platform: string) {
     },
     {
       id: 'toggle-sidebar',
-      labelKey: 'hosts:toggleSidebar' as const,
+      labelKey: 'native:connectionHome' as const,
       shortcut: settings.toggleSidebarShortcut
     },
     {

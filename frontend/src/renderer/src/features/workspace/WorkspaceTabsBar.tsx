@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { Tip } from '@/components/ui/desktop'
 import { ActionButton, HoverDetailsGroup, type MenuAction } from '@/components/ui/workbench-controls'
 import { useAppUI } from '@/components/ui/confirm-provider'
-import type { DragEvent, RefObject, WheelEvent } from 'react'
+import type { DragEvent, ReactNode, RefObject, WheelEvent } from 'react'
 
 import {
   ChevronLeft,
@@ -56,7 +56,7 @@ interface WorkspaceTabsBarProps {
   onOpenFiles: (host: domain.Host, afterTab: WorkspaceTabID) => void
   onOpenFilesSplit: (host: domain.Host, terminalID: string) => void
   onCopyCommand: (host: domain.Host) => void
-  onLocateHost: (hostID: string, tab: WorkspaceTabID) => void
+  onLocateHost: (hostID: string) => void
   onReconnect: (host: domain.Host) => void
   onCloseAll: () => void
   onCloseOther: (tab: WorkspaceTabID) => void
@@ -70,6 +70,7 @@ interface WorkspaceTabsBarProps {
   onOpenLocalTerminal: () => void
   localTerminalAvailable: boolean
   onOpenSearch: () => void
+  applicationMenu: ReactNode
 }
 
 export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
@@ -180,7 +181,7 @@ export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
                     session={session}
                     host={host}
                     onCopyCommand={props.onCopyCommand}
-                    onLocateHost={(hostID) => props.onLocateHost(hostID, tab)}
+                    onLocateHost={props.onLocateHost}
                   />
                 ) : undefined
               }
@@ -258,7 +259,8 @@ export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
         className="workspace-window-drag-region flex-[0_0_72px] self-stretch min-w-6 [-webkit-app-region:drag]"
         aria-hidden="true"
       />
-      <div className="workspace-tab-actions flex items-center ml-3 [-webkit-app-region:no-drag]">
+      <div className="workspace-tab-actions flex items-center gap-2 ml-3 [-webkit-app-region:no-drag]">
+        {props.applicationMenu}
         <Tip
           title={t('terminal:searchShortcut', {
             shortcut: formatCommandPaletteShortcut(props.commandPaletteShortcut),

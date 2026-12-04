@@ -134,5 +134,6 @@
   "nativePlugin.allow": "Permitir",
   "nativePlugin.restoreTitle": "¿Restaurar la copia cifrada?",
   "nativePlugin.restoreMessage": "¿Reemplazar las conexiones, configuraciones de complementos y datos protegidos? Se detendrán las tareas de los complementos.\n\nOrigen: {{source}}\nFecha: {{date}}\nHosts: {{hosts}}\nCarpetas: {{folders}}",
-  "nativePlugin.restore": "Restaurar"
+  "nativePlugin.restore": "Restaurar",
+  "connectionHome": "Inicio"
 }

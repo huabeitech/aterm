@@ -1,10 +1,13 @@
 package app
 
 import (
-	"github.com/wailsapp/wails/v3/pkg/application"
-	"ssh-connect/internal/desktop"
-	"ssh-connect/internal/service"
 	"strings"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"ssh-connect/frontend/src/shared/i18n"
+	"ssh-connect/internal/desktop"
+	"ssh-connect/internal/desktop/platform"
+	"ssh-connect/internal/service"
 )
 
 func menuShortcut(value string) string {
@@ -63,8 +66,14 @@ func (a *App) applyDesktopMenu(preferences desktop.Preferences) {
 	})
 	menu.AddRole(application.EditMenu)
 	view := menu.AddSubmenu("View")
+	preference, _ := preferences["language"].(string)
+	var systemLanguages []string
+	if preference == "system" {
+		systemLanguages = platform.PreferredLanguages()
+	}
+	homeLabel := i18n.NativeMessages(preference, systemLanguages)["connectionHome"]
 	for _, command := range []struct{ id, label, field string }{
-		{"search", "Search Hosts…", "commandPaletteShortcut"}, {"command-palette", "Command Palette…", "commandSearchShortcut"}, {"toggle-sidebar", "Toggle Sidebar", "toggleSidebarShortcut"}, {"next-connection-view", "Next Connection View", "toggleTerminalFilesShortcut"},
+		{"search", "Search Hosts…", "commandPaletteShortcut"}, {"command-palette", "Command Palette…", "commandSearchShortcut"}, {"toggle-sidebar", homeLabel, "toggleSidebarShortcut"}, {"next-connection-view", "Next Connection View", "toggleTerminalFilesShortcut"},
 	} {
 		add(view, command.id, command.label, shortcut(command.field))
 	}

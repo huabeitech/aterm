@@ -104,7 +104,7 @@ export function SettingsPage({
         ['commandPaletteShortcut', t('settings:openHostSearch')],
         ['commandSearchShortcut', t('settings:openCommandPalette')],
         ['toggleInspectorShortcut', t('hosts:toggleInspector')],
-        ['toggleSidebarShortcut', t('hosts:toggleSidebar')],
+        ['toggleSidebarShortcut', t('native:connectionHome')],
         ['toggleTerminalFilesShortcut', t('commands:nextConnectionView')],
         ['previousTerminalShortcut', t('settings:previousWorkspaceTab')],
         ['nextTerminalShortcut', t('settings:nextWorkspaceTab')],

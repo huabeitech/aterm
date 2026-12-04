@@ -1,4 +1,4 @@
-import { type DragEvent, useEffect, useRef, useState } from 'react'
+import { type DragEvent, useRef, useState } from 'react'
 import { domain } from '../../../api/types'
 import type { HostSortScope } from '../../../components/common/types'
 import { getHostDragIDs } from '../../../components/hosts/selectionState'
@@ -11,8 +11,10 @@ export function useHostReordering({
   reorderScope,
   onHostDragStart,
   onHostDragEnd,
-  onReorderHosts
+  onReorderHosts,
+  allowDrag = false
 }: {
+  allowDrag?: boolean
   hosts: domain.Host[]
   selectedIDs: string[]
   reorderScope: HostSortScope | null
@@ -20,7 +22,8 @@ export function useHostReordering({
   onHostDragEnd: () => void
   onReorderHosts: (scope: HostSortScope, ids: string[]) => void
 }) {
-  const [orderedHosts, setOrderedHosts] = useState(hosts)
+  const [reordered, setReordered] = useState<{ source: domain.Host[]; hosts: domain.Host[] } | null>(null)
+  const orderedHosts = reordered?.source === hosts ? reordered.hosts : hosts
   const [draggingHostIDs, setDraggingHostIDs] = useState<string[]>([])
   const [hostDropTarget, setHostDropTarget] = useState<{ id: string; placement: Placement } | null>(
     null
@@ -28,10 +31,9 @@ export function useHostReordering({
   const draggingHostIDsRef = useRef<string[]>([])
   const canReorder = reorderScope !== null
 
-  useEffect(() => setOrderedHosts(hosts), [hosts])
 
   function startHostDrag(event: DragEvent<HTMLTableRowElement>, host: domain.Host) {
-    if (!canReorder) {
+    if (!canReorder && !allowDrag) {
       event.preventDefault()
       return
     }
@@ -85,7 +87,7 @@ export function useHostReordering({
       ...remainingHosts.slice(insertIndex)
     ]
     if (nextHosts.every((host, index) => host.id === orderedHosts[index].id)) return
-    setOrderedHosts(nextHosts)
+    setReordered({ source: hosts, hosts: nextHosts })
     onReorderHosts(
       reorderScope,
       nextHosts.map((host) => host.id)

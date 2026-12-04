@@ -1,17 +1,14 @@
-import { t } from '../../../../shared/i18n'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import type { ConnectionTreeProps } from './connectionTreeTypes'
 import type { ConnectionTreeNode } from './connectionTreeModel'
-import { buildConnectionTree } from './connectionTreeModel'
 import { calculateDirectoryDropTarget } from '../../features/directories/model/directoryModel'
-import { compareHostsInScope } from '../../features/hosts/model/hostModel'
 
 type Target = { id: string | null; position: 'before' | 'after' | 'inside' | 'root' }
+type DirectoryNode = Extract<ConnectionTreeNode, { kind: 'directory' }>
 
 export function useConnectionTreeDrag(
   props: ConnectionTreeProps,
-  reveal: (id: string) => void,
-  searching = false
+  reveal: (id: string) => void
 ) {
   const preview = useRef<HTMLElement | null>(null)
   const scroll = useRef<{ viewport: HTMLElement; speed: number } | null>(null)
@@ -67,7 +64,10 @@ export function useConnectionTreeDrag(
     setTarget(null)
   }
   useEffect(() => {
-    if (!active) clear()
+    if (!active) {
+      cancelled.current = false
+      clear()
+    }
     return () => {
       clearTimer()
       stopScroll()
@@ -93,32 +93,21 @@ export function useConnectionTreeDrag(
     }
   }, [active])
 
-  function resolve(event: DragEvent<HTMLElement>, node?: ConnectionTreeNode): Target | null {
+  function resolve(event: DragEvent<HTMLElement>, node?: DirectoryNode): Target | null {
     if (cancelled.current || !active || props.busyAction) return null
     if (!node) return { id: null, position: 'root' }
-    if (props.draggingDirectoryID) {
-      // A host is not a directory drop zone. Never let its event become a root drop.
-      if (node.kind === 'host') return null
-      const next = calculateDirectoryDropTarget(
-        event,
-        event.currentTarget.getBoundingClientRect(),
-        node.directory,
-        node.depth,
-        props.draggingDirectoryID,
-        props.directoryTree.map((entry) => entry.directory)
-      )
-      return searching && next?.position !== 'inside' ? null : next
-    }
-    if (node.kind === 'directory') return { id: node.id, position: 'inside' }
-    if (searching || props.draggingHostIDs.includes(node.id)) return null
-    const bounds = event.currentTarget.getBoundingClientRect()
-    return {
-      id: node.id,
-      position: event.clientY < bounds.top + bounds.height / 2 ? 'before' : 'after'
-    }
+    if (!props.draggingDirectoryID) return { id: node.id, position: 'inside' }
+    return calculateDirectoryDropTarget(
+      event,
+      event.currentTarget.getBoundingClientRect(),
+      node.directory,
+      node.depth,
+      props.draggingDirectoryID,
+      props.directoryTree.map((entry) => entry.directory)
+    )
   }
 
-  function over(event: DragEvent<HTMLElement>, node?: ConnectionTreeNode) {
+  function over(event: DragEvent<HTMLElement>, node?: DirectoryNode) {
     if (!active) return
     event.preventDefault()
     event.stopPropagation()
@@ -128,7 +117,7 @@ export function useConnectionTreeDrag(
     event.dataTransfer.dropEffect = next ? 'move' : 'none'
     setTarget(next)
     const expandID =
-      next?.position === 'inside' && node?.kind === 'directory' && !node.expanded ? node.id : null
+      next?.position === 'inside' && node && !node.expanded ? node.id : null
     if (expandID !== pending.current) {
       clearTimer()
       if (expandID) {
@@ -147,7 +136,7 @@ export function useConnectionTreeDrag(
     clear()
   }
 
-  function start(event: DragEvent<HTMLElement>, node: ConnectionTreeNode) {
+  function start(event: DragEvent<HTMLElement>, node: DirectoryNode) {
     event.stopPropagation()
     if (props.busyAction) {
       event.preventDefault()
@@ -158,27 +147,11 @@ export function useConnectionTreeDrag(
     preview.current?.remove()
     const ghost = document.createElement('div')
     ghost.className = 'connection-drag-preview'
-    const count =
-      node.kind === 'host' && props.selectedHostIDs.includes(node.id)
-        ? props.selectedHostIDs.length
-        : 1
-    ghost.textContent =
-      (node.kind === 'host' ? node.host.name : node.directory.name) +
-      (count > 1 ? ` · ${t('hosts:selectedConnections', { count })}` : '')
+    ghost.textContent = node.directory.name
     document.body.append(ghost)
     preview.current = ghost
     event.dataTransfer.setDragImage(ghost, 16, 16)
-    if (node.kind === 'directory') props.onDirectoryDragStart(event, node.directory)
-    else {
-      const selected = props.selectedHostIDs.includes(node.id) ? props.selectedHostIDs : [node.id]
-      // Use tree order, including selected rows currently hidden by collapse/search.
-      const ids = buildConnectionTree(props.directoryTree, props.hosts, new Set(), '')
-        .filter((item) => item.kind === 'host' && selected.includes(item.id))
-        .map((item) => item.id)
-      event.dataTransfer.effectAllowed = 'move'
-      event.dataTransfer.setData('text/plain', ids.join(','))
-      props.onHostDragStart(ids)
-    }
+    props.onDirectoryDragStart(event, node.directory)
   }
 
   function end() {
@@ -190,7 +163,7 @@ export function useConnectionTreeDrag(
     props.onDirectoryDragEnd()
   }
 
-  function drop(event: DragEvent<HTMLElement>, node?: ConnectionTreeNode) {
+  function drop(event: DragEvent<HTMLElement>, node?: DirectoryNode) {
     if (!active) return
     event.preventDefault()
     event.stopPropagation()
@@ -203,32 +176,11 @@ export function useConnectionTreeDrag(
     if (props.draggingDirectoryID) {
       suppressUntil.current = Date.now() + 350
       preview.current?.remove()
-      props.onDirectoryDrop(event, node?.kind === 'directory' ? node.directory : null, node?.depth)
+      props.onDirectoryDrop(event, node?.directory ?? null, node?.depth)
       return
     }
-    const moving = props.draggingHostIDs
-    if (node?.kind === 'host') {
-      const directoryID = node.host.directoryID
-      const scope = {
-        type: directoryID ? ('directory' as const) : ('uncategorized' as const),
-        id: directoryID
-      }
-      const siblings = props.hosts
-        .filter((host) => host.directoryID === directoryID && !moving.includes(host.id))
-        .sort((a, b) => compareHostsInScope(a, b, scope))
-        .map((host) => host.id)
-      siblings.splice(siblings.indexOf(node.id) + (next.position === 'after' ? 1 : 0), 0, ...moving)
-      if (
-        moving.every(
-          (id) => props.hosts.find((host) => host.id === id)?.directoryID === directoryID
-        )
-      )
-        props.onReorderHosts(scope, siblings)
-      else props.onMoveHosts(moving, directoryID, siblings)
-    } else {
-      if (node?.kind === 'directory') reveal(node.id)
-      props.onMoveHosts(moving, node?.id ?? '')
-    }
+    if (node) reveal(node.id)
+    props.onMoveHosts(props.draggingHostIDs, node?.id ?? '')
     end()
   }
 

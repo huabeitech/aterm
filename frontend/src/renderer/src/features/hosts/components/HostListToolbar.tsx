@@ -23,8 +23,9 @@ type Props = {
 export function HostListSearch({
   hostListQuery,
   searchPlaceholder = t('hosts:searchHosts'),
-  onHostListQueryChange
-}: Pick<Props, 'hostListQuery' | 'onHostListQueryChange' | 'searchPlaceholder'>) {
+  onHostListQueryChange,
+  fixedWidth = false
+}: Pick<Props, 'hostListQuery' | 'onHostListQueryChange' | 'searchPlaceholder'> & { fixedWidth?: boolean }) {
   useTranslation()
   const [hasFocus, setHasFocus] = useState(false)
   const expanded = hasFocus || hostListQuery.length > 0
@@ -32,7 +33,7 @@ export function HostListSearch({
   return (
     <div
       className="host-list-search relative min-w-0 max-w-full shrink-0 transition-[width] duration-200 ease-out motion-reduce:transition-none"
-      style={{ width: expanded ? 'min(380px, 100%)' : 'calc(11rem * var(--app-layout-scale))' }}
+      style={fixedWidth ? { width: 'min(236px, 35%)' } : { width: expanded ? 'min(380px, 100%)' : 'calc(11rem * var(--app-layout-scale))' }}
     >
       <Search
         size={14}
@@ -47,7 +48,7 @@ export function HostListSearch({
         placeholder={searchPlaceholder}
         title={searchPlaceholder}
         data-action="search-hosts"
-        aria-label={t('hosts:searchHosts')}
+        aria-label={searchPlaceholder}
         data-allow-global-shortcuts="true"
         autoCapitalize="none"
         autoCorrect="off"

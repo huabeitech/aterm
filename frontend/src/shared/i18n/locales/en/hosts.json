@@ -222,5 +222,16 @@
   "moveIntoFolder": "Move into {{name}}",
   "dragOrganizationHint": "Drop on a line to reorder, or on a folder to move. Esc cancels.",
   "moveToRoot": "Move to root folder",
-  "moreActions": "More actions"
+  "moreActions": "More actions",
+  "resizeDirectories": "Resize directory panel",
+  "filterCurrentList": "Filter this list",
+  "connectionAddress": "Connection address",
+  "actionsForHost": "Actions for {{name}}",
+  "emptyDirectory": "No hosts in this directory",
+  "moveToDirectory": "Move to Directory",
+  "move": "Move",
+  "hostListCount_one": "{{count}} host",
+  "hostListCount_other": "{{count}} hosts",
+  "connectSelectedHint": "↵ Connect to selected host",
+  "lastConnected": "Last Connected"
 }

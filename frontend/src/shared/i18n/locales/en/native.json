@@ -134,5 +134,6 @@
   "nativePlugin.allow": "Allow",
   "nativePlugin.restoreTitle": "Restore encrypted backup?",
   "nativePlugin.restoreMessage": "Replace saved connections, plugin configurations and protected data? Running plugin tasks will be stopped.\n\nSource: {{source}}\nDate: {{date}}\nHosts: {{hosts}}\nFolders: {{folders}}",
-  "nativePlugin.restore": "Restore"
+  "nativePlugin.restore": "Restore",
+  "connectionHome": "Home"
 }

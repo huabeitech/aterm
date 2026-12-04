@@ -222,5 +222,16 @@
   "moveIntoFolder": "{{name}} に移動",
   "dragOrganizationHint": "線上で並べ替え、フォルダー上で移動。Esc でキャンセル。",
   "moveToRoot": "ルートに移動",
-  "moreActions": "その他の操作"
+  "moreActions": "その他の操作",
+  "resizeDirectories": "ディレクトリパネルの幅を変更",
+  "filterCurrentList": "この一覧を絞り込む",
+  "connectionAddress": "接続先アドレス",
+  "actionsForHost": "{{name}} の操作",
+  "emptyDirectory": "このディレクトリにホストはありません",
+  "moveToDirectory": "ディレクトリに移動",
+  "move": "移動",
+  "hostListCount_one": "{{count}} 台のホスト",
+  "hostListCount_other": "{{count}} 台のホスト",
+  "connectSelectedHint": "↵ 選択したホストに接続",
+  "lastConnected": "最終接続"
 }

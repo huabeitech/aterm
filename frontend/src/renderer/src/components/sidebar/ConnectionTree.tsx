@@ -1,349 +1,224 @@
-import { useConnectionTreeDrag } from './useConnectionTreeDrag'
-import './connectionTreeDrag.css'
-import { HoverDetailsGroup } from '@/components/ui/hover-details-state'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { FolderPlus, Plus, Upload } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { ChevronDown, ChevronRight, Clock3, Folder, FolderOpen, FolderPlus, Pencil, Plus, Server, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { t } from '../../../../shared/i18n'
+import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/common/ScrollArea'
 import { cn } from '@/lib/utils'
-import type { domain } from '../../api/types'
-import { RenameConnectionDialog } from './RenameConnectionDialog'
-import { TreeMenu, type Action } from './TreeMenu'
+import { TreeMenu } from './TreeMenu'
 import { buildConnectionTree } from './connectionTreeModel'
-import { ConnectionTreeToolbar } from './ConnectionTreeToolbar'
-import { ConnectionTreeNodeRow } from './ConnectionTreeNodeRow'
 import type { ConnectionTreeProps } from './connectionTreeTypes'
-export type { ConnectionTreeProps } from './connectionTreeTypes'
+import { useConnectionTreeDrag } from './useConnectionTreeDrag'
+import './connectionTreeDrag.css'
 
 const COLLAPSED_DIRECTORIES_KEY = 'aterm.connectionTree.collapsedDirectories'
 
 function readCollapsedDirectories(): Set<string> {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(COLLAPSED_DIRECTORIES_KEY) ?? '[]')
-    if (Array.isArray(stored) && stored.every((id) => typeof id === 'string')) {
-      return new Set(stored)
-    }
+    if (Array.isArray(stored)) return new Set(stored.filter((id) => typeof id === 'string'))
   } catch {
-    // Unavailable or invalid storage should not prevent the sidebar from opening.
+    // Directory disclosure remains usable without local storage.
   }
   return new Set()
 }
 
 export function ConnectionTree(props: ConnectionTreeProps) {
   useTranslation()
-  const [renaming, setRenaming] = useState<domain.Host | null>(null)
-  const [focusedNodeID, setFocusedNodeID] = useState<string | null>(null)
-  const [keyboardNavigation, setKeyboardNavigation] = useState(false)
   const [collapsed, setCollapsed] = useState(readCollapsedDirectories)
-  const [query, setQuery] = useState('')
-  const [locateID, setLocateID] = useState<string | null>(null)
+  const [focusedID, setFocusedID] = useState<string | null>(null)
   const treeRef = useRef<HTMLDivElement>(null)
-  const [revealRequest, setRevealRequest] = useState(0)
-  function revealHost(id: string) {
-    const host = props.hosts.find((h) => h.id === id)
-    if (!host) return
-    setQuery('')
-    setCollapsed((current) => {
-      const next = new Set(current)
-      let parent = host.directoryID
-      const seen = new Set<string>()
-      while (parent && !seen.has(parent)) {
-        seen.add(parent)
-        next.delete(parent)
-        parent =
-          props.directoryTree.find((d) => d.directory.id === parent)?.directory.parentID ?? ''
-      }
-      return next
-    })
-    setLocateID(id)
-    setRevealRequest((n) => n + 1)
-  }
-  function locateHost(id: string) {
-    if (!props.selectedHostIDs.includes(id)) props.onSelectHost(id, [id])
-    revealHost(id)
-  }
-  useEffect(() => {
-    if (props.locateRequest) locateHost(props.locateRequest.hostID)
-  }, [props.locateRequest])
-  useEffect(() => {
-    if (!locateID) return
-    const row = Array.from(
-      treeRef.current?.querySelectorAll<HTMLElement>('[data-node-id]') ?? []
-    ).find((element) => element.dataset.nodeId === locateID)
-    if (row) {
-      row.scrollIntoView({ block: 'nearest' })
-      row.focus({ preventScroll: true })
-      setLocateID(null)
-    }
-  }, [locateID, revealRequest, props.hosts, collapsed])
-  const priorDirectories = useRef(new Map(props.hosts.map((h) => [h.id, h.directoryID])))
-  useEffect(() => {
-    const moved = props.hosts.find(
-      (h) =>
-        props.selectedHostIDs.includes(h.id) &&
-        priorDirectories.current.has(h.id) &&
-        priorDirectories.current.get(h.id) !== h.directoryID
-    )
-    priorDirectories.current = new Map(props.hosts.map((h) => [h.id, h.directoryID]))
-    if (moved) revealHost(moved.id)
-  }, [props.hosts])
-  const previousParents = useRef(
-    new Map(props.directoryTree.map(({ directory }) => [directory.id, directory.parentID]))
+  const { directoryTree, activeDirectoryID } = props
+  const directoriesByID = useMemo(
+    () => new Map(directoryTree.map(({ directory }) => [directory.id, directory])),
+    [directoryTree]
   )
+  const parents = useMemo(() => new Set(directoryTree.map(({ directory }) => directory.parentID)), [directoryTree])
+  const rows = useMemo(
+    () => buildConnectionTree(directoryTree, [], collapsed, '').filter((node) => node.kind === 'directory'),
+    [directoryTree, collapsed]
+  )
+  // A directory selected from a session, or just moved or created, may be inside a collapsed branch.
   useEffect(() => {
-    const moved = props.directoryTree.find(
-      ({ directory }) =>
-        previousParents.current.has(directory.id) &&
-        previousParents.current.get(directory.id) !== directory.parentID
-    )?.directory
-    previousParents.current = new Map(
-      props.directoryTree.map(({ directory }) => [directory.id, directory.parentID])
-    )
-    if (!moved) return
-    setQuery('')
+    if (!activeDirectoryID) return
     setCollapsed((current) => {
       const next = new Set(current)
-      let parent = moved.parentID
       const seen = new Set<string>()
+      let parent = directoriesByID.get(activeDirectoryID)?.parentID
       while (parent && !seen.has(parent)) {
         seen.add(parent)
         next.delete(parent)
-        parent =
-          props.directoryTree.find((d) => d.directory.id === parent)?.directory.parentID ?? ''
+        parent = directoriesByID.get(parent)?.parentID
       }
-      return next
+      return next.size === current.size ? current : next
     })
-    setLocateID(moved.id)
-  }, [props.directoryTree])
+  }, [activeDirectoryID, directoriesByID])
   useEffect(() => {
     try {
       localStorage.setItem(COLLAPSED_DIRECTORIES_KEY, JSON.stringify([...collapsed]))
     } catch {
-      // Keep directory interactions working even when persistence is unavailable.
+      // Directory disclosure remains usable without local storage.
     }
   }, [collapsed])
-  const anchor = useRef<string | null>(null)
-  const nodes = useMemo(
-    () => buildConnectionTree(props.directoryTree, props.hosts, collapsed, query),
-    [props.directoryTree, props.hosts, collapsed, query]
-  )
-  const disabled = !!props.busyAction
-  const toggle = (id: string) =>
+
+  function setExpanded(id: string, expanded: boolean) {
     setCollapsed((current) => {
       const next = new Set(current)
-      if (next.has(id)) next.delete(id)
+      if (expanded) next.delete(id)
       else next.add(id)
       return next
     })
-  const reveal = (id: string) =>
-    setCollapsed((current) => {
-      const next = new Set(current)
-      next.delete(id)
-      return next
-    })
-  const drag = useConnectionTreeDrag(props, reveal, !!query.trim())
-  const tabStop = nodes.some((node) => node.id === focusedNodeID) ? focusedNodeID : nodes[0]?.id
-  const createActions = (id = ''): Action[] => [
-    {
-      label: t('hosts:addHost'),
-      icon: <Plus size={14} />,
-      run: () => {
-        reveal(id)
-        props.onCreateHost(id)
-      }
-    },
-    {
-      label: id ? t('hosts:newSubdirectory') : t('hosts:newDirectory'),
-      icon: <FolderPlus size={14} />,
-      run: () => {
-        reveal(id)
-        props.onStartCreateDirectory(id)
-      }
-    }
-  ]
-  const rootActions: Action[] = [
-    ...createActions(),
-    { label: t('hosts:batchAdd'), icon: <Upload size={14} />, run: props.onBatchAddHosts }
-  ]
-  function select(id: string, additive: boolean, range: boolean) {
-    let ids = [id]
-    if (range && anchor.current) {
-      const visible = nodes.filter((n) => n.kind === 'host').map((n) => n.id)
-      const start = visible.indexOf(anchor.current),
-        end = visible.indexOf(id)
-      if (start >= 0) ids = visible.slice(Math.min(start, end), Math.max(start, end) + 1)
-    } else if (additive)
-      ids = props.selectedHostIDs.includes(id)
-        ? props.selectedHostIDs.filter((h) => h !== id)
-        : [...props.selectedHostIDs, id]
-    if (!range) anchor.current = id
-    props.onSelectHost(id, ids)
   }
-  const selectedHostID = props.selectedHostIDs.includes(props.selectedHostID ?? '')
-    ? props.selectedHostID
-    : props.selectedHostIDs.at(-1)
-  const locateHostID = [selectedHostID, props.currentHostID].find(
-    (id) => id && props.hosts.some((host) => host.id === id)
-  )
+
+  const drag = useConnectionTreeDrag(props, (id) => setExpanded(id, true))
+  const disabled = !!props.busyAction
+  const tabStop = rows.find((row) => row.id === focusedID)?.id ??
+    rows.find((row) => row.id === activeDirectoryID)?.id ?? rows[0]?.id
+
+  function navigateTree(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.target !== document.activeElement) return
+    const elements = Array.from(treeRef.current?.querySelectorAll<HTMLElement>('[role=treeitem]') ?? [])
+    const index = elements.indexOf(event.target as HTMLElement)
+    const row = rows[index]
+    if (!row) return
+    let target: string | undefined
+    if (event.key === 'ArrowUp') target = rows[Math.max(0, index - 1)]?.id
+    else if (event.key === 'ArrowDown') target = rows[Math.min(rows.length - 1, index + 1)]?.id
+    else if (event.key === 'Home') target = rows[0]?.id
+    else if (event.key === 'End') target = rows.at(-1)?.id
+    else if (event.key === 'ArrowRight' && parents.has(row.id)) {
+      if (!row.expanded) setExpanded(row.id, true)
+      else target = rows[index + 1]?.id
+    } else if (event.key === 'ArrowLeft') {
+      if (row.expanded && parents.has(row.id)) setExpanded(row.id, false)
+      else target = row.directory.parentID
+    } else if (event.key === 'Enter' || event.key === ' ') props.onSelectDirectory(row.id)
+    else return
+    event.preventDefault()
+    elements.find((element) => element.dataset.nodeId === target)?.focus()
+  }
+
+  const shortcuts = [
+    { view: 'all', label: t('hosts:allHosts'), icon: Server },
+    { view: 'recent', label: t('hosts:recentlyUsed'), icon: Clock3 }
+  ] as const
+
   return (
-    <HoverDetailsGroup>
-      {renaming && (
-        <RenameConnectionDialog
-          key={renaming.id}
-          initialName={renaming.name}
-          onSave={(name) => props.onRenameHost(renaming.id, name)}
-          onClose={() => setRenaming(null)}
-        />
-      )}
-      <section
-        id="connection-sidebar"
-        className="connection-sidebar group/tree relative flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden pt-3 [-webkit-app-region:no-drag]"
-        data-keyboard-navigation={keyboardNavigation}
-        onPointerDownCapture={() => setKeyboardNavigation(false)}
-        onFocusCapture={(event) => {
-          if (event.target.matches('[role="treeitem"]:focus-visible')) setKeyboardNavigation(true)
-        }}
-        onKeyDownCapture={(event) => {
-          if (
-            event.target instanceof HTMLElement &&
-            event.target.matches('[role="treeitem"]') &&
-            ['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
-              event.key
-            )
-          )
-            setKeyboardNavigation(true)
-        }}
-        aria-label={t('hosts:connections')}
-      >
-        <ConnectionTreeToolbar
-          query={query}
-          onQueryChange={setQuery}
-          onExpandAll={() => setCollapsed(new Set())}
-          onCollapseAll={() =>
-            setCollapsed(new Set(props.directoryTree.map((d) => d.directory.id)))
-          }
-          canExpand={props.directoryTree.length > 0}
-          canLocate={!!locateHostID}
-          busy={disabled}
-          createActions={rootActions}
-          onLocate={() => {
-            if (locateHostID) locateHost(locateHostID)
-          }}
-        />
-        {/* Keep drag feedback out of flow: moving the source row can cancel native dragging. */}
-        {drag.active && (
-          <div
-            role="status"
-            className="pointer-events-none absolute bottom-12 left-3 right-3 z-20 rounded-md bg-popover p-2 text-xs text-popover-foreground shadow-md"
-          >
-            {query.trim()
-              ? t('hosts:searchDragHint')
-              : drag.target?.position === 'inside'
-                ? t('hosts:moveIntoFolder', {
-                    name:
-                      props.directoryTree.find((d) => d.directory.id === drag.target?.id)?.directory
-                        .name ?? ''
-                  })
-                : t('hosts:dragOrganizationHint')}
-          </div>
-        )}
-        <TreeMenu actions={rootActions} disabled={disabled}>
-          <ScrollArea
-            ref={treeRef}
-            className={cn(
-              'min-h-0 min-w-0 flex-1 overflow-hidden [&_[data-slot=scroll-area-viewport]>div]:block!',
-              drag.active && 'is-dragging'
-            )}
-            role="tree"
-            aria-multiselectable="true"
-            aria-label={t('hosts:connections')}
-            aria-busy={props.loading}
-            onKeyDown={(event) => {
-              if (event.target === event.currentTarget || event.defaultPrevented) return
-              const rows = Array.from(
-                event.currentTarget.querySelectorAll<HTMLElement>('[role=treeitem]')
-              )
-              const index = rows.indexOf(document.activeElement as HTMLElement)
-              let next = index
-              if (event.key === 'ArrowDown') next = Math.min(rows.length - 1, index + 1)
-              else if (event.key === 'ArrowUp') next = Math.max(0, index - 1)
-              else if (event.key === 'Home') next = 0
-              else if (event.key === 'End') next = rows.length - 1
-              else if (event.key === 'ArrowLeft') {
-                const depth = nodes[index]?.depth ?? 0
-                next = -1
-                for (let i = index - 1; i >= 0; i--) {
-                  if (nodes[i].depth < depth) {
-                    next = i
-                    break
-                  }
-                }
-              } else if (
-                event.key === 'ArrowRight' &&
-                nodes[index + 1]?.depth > (nodes[index]?.depth ?? 0)
-              )
-                next = index + 1
-              else return
-              event.preventDefault()
-              rows[next]?.focus()
-              const node = nodes[next]
-              if (next !== index && node?.kind === 'host')
-                select(node.id, false, event.shiftKey)
-            }}
-            onDragOver={drag.backgroundOver}
-            onDragLeave={drag.leave}
-            onDrop={(e) => {
-              if (drag.active) {
-                e.preventDefault()
-                drag.end()
-              }
-            }}
-          >
-            <div className="min-w-0 px-3 pb-8">
-              {drag.active && (
+    <section className="relative flex min-h-0 min-w-0 flex-col overflow-hidden" aria-label={t('hosts:directories')}>
+      <header className="flex h-[calc(53px*var(--app-layout-scale))] shrink-0 items-center justify-between gap-2 border-b border-border px-3">
+        <h2 className="truncate text-sm font-medium">{t('hosts:directories')}</h2>
+        <Button
+          variant="outline"
+          size="icon"
+          className="size-[30px] shrink-0"
+          disabled={disabled}
+          aria-label={t('hosts:newDirectory')}
+          title={t('hosts:newDirectory')}
+          onClick={() => props.onStartCreateDirectory()}
+        >
+          <Plus size={16} aria-hidden="true" />
+        </Button>
+      </header>
+      <ScrollArea className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
+        <div className="px-2 pt-2">
+          {shortcuts.map(({ view, label, icon: Icon }) => (
+            <button
+              key={view}
+              type="button"
+              className="flex min-h-8 w-full items-center gap-2 rounded-md px-4 py-1 text-left text-sm hover:bg-[var(--theme-tab-hover)] aria-pressed:bg-[var(--theme-tab-active)]"
+              aria-pressed={props.activeView === view}
+              onClick={() => props.onSelectView(view)}
+            >
+              <Icon size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="truncate" title={label}>{label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mx-3 my-2 border-t border-border" />
+        <div
+          ref={treeRef}
+          className="px-2 pb-3"
+          role="tree"
+          aria-label={t('hosts:directories')}
+          aria-busy={props.loading}
+          onKeyDown={navigateTree}
+          onDragOver={drag.backgroundOver}
+        >
+          {rows.map((node) => {
+            const { directory, depth, id, expanded } = node
+            const hasChildren = parents.has(id)
+            const selected = activeDirectoryID === id
+            const dropPosition = drag.target?.id === id ? drag.target.position : undefined
+            const Disclosure = expanded ? ChevronDown : ChevronRight
+            const DirectoryIcon = expanded && hasChildren ? FolderOpen : Folder
+            return (
+              <TreeMenu
+                key={id}
+                disabled={disabled}
+                actions={[
+                  { label: t('hosts:addHost'), icon: <Plus size={14} />, run: () => props.onCreateHost(id), afterClose: true },
+                  { label: t('hosts:newSubdirectory'), icon: <FolderPlus size={14} />, run: () => props.onStartCreateDirectory(id), afterClose: true },
+                  { label: t('hosts:renameDirectory'), icon: <Pencil size={14} />, run: () => props.onStartRenameDirectory(directory), afterClose: true },
+                  { label: t('hosts:delete'), icon: <Trash2 size={14} />, run: () => props.onDeleteDirectory(directory), danger: true, afterClose: true }
+                ]}
+              >
                 <div
+                  role="treeitem"
+                  aria-level={depth + 1}
+                  aria-selected={selected}
+                  aria-expanded={hasChildren ? expanded : undefined}
+                  tabIndex={id === tabStop ? 0 : -1}
+                  onFocus={() => setFocusedID(id)}
+                  title={directory.name}
+                  draggable={!disabled}
+                  data-node-id={id}
+                  data-dragging={props.draggingDirectoryID === id || undefined}
+                  data-drop-position={dropPosition}
                   className={cn(
-                    'connection-root-drop absolute bottom-0 left-3 right-3 z-10 rounded-md border border-dashed bg-background px-2 py-2 text-xs text-muted-foreground',
-                    drag.target?.position === 'root' && 'bg-accent ring-1 ring-primary'
+                    'connection-tree-row flex min-h-8 min-w-0 select-none items-center gap-2 rounded-md pr-2 text-sm hover:bg-[var(--theme-tab-hover)] aria-selected:bg-[var(--theme-tab-active)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                    dropPosition === 'inside' && 'ring-1 ring-inset ring-primary'
                   )}
-                  onDragOver={(e) => drag.over(e)}
+                  style={{ paddingLeft: Math.min(depth * 16, 112) }}
+                  onClick={() => {
+                    if (!drag.suppressClick()) props.onSelectDirectory(id)
+                  }}
+                  onDragStart={(event) => drag.start(event, node)}
+                  onDragOver={(event) => drag.over(event, node)}
                   onDragLeave={drag.leave}
-                  onDrop={(e) => drag.drop(e)}
+                  onDrop={(event) => drag.drop(event, node)}
+                  onDragEnd={drag.end}
                 >
-                  {t('hosts:moveToRoot')}
+                  <span
+                    aria-hidden="true"
+                    className="grid size-4 shrink-0 place-items-center text-muted-foreground"
+                    onClick={hasChildren ? (event) => {
+                      event.stopPropagation()
+                      if (!drag.suppressClick()) setExpanded(id, !expanded)
+                    } : undefined}
+                  >
+                    {hasChildren && <Disclosure size={13} />}
+                  </span>
+                  <DirectoryIcon size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="truncate">{directory.name}</span>
                 </div>
-              )}
-              {props.loading && !nodes.length ? (
-                <div className="space-y-2 p-2" aria-label={t('common:loading')}>
-                  <div className="h-6 animate-pulse rounded bg-muted" />
-                  <div className="h-6 animate-pulse rounded bg-muted" />
-                </div>
-              ) : (
-                nodes.map((node) => (
-                  <ConnectionTreeNodeRow
-                    key={node.id}
-                    node={node}
-                    drag={drag}
-                    props={props}
-                    tabIndex={node.id === tabStop ? 0 : -1}
-                    onFocus={() => setFocusedNodeID(node.id)}
-                    toggle={toggle}
-                    createActions={createActions}
-                    select={select}
-                    onRename={setRenaming}
-                  />
-                ))
-              )}
-              {!props.loading && !nodes.length && (
-                <div className="p-4 text-center text-xs text-muted-foreground">
-                  {query.trim() ? t('hosts:noMatchingConnections') : t('hosts:connectionTreeEmpty')}
-                </div>
-              )}
-            </div>
-          </ScrollArea>
-        </TreeMenu>
-      </section>
-    </HoverDetailsGroup>
+              </TreeMenu>
+            )
+          })}
+        </div>
+      </ScrollArea>
+      {drag.active && (
+        <div
+          className={cn(
+            'absolute inset-x-2 bottom-2 z-10 rounded-md border border-dashed bg-background p-2 text-center text-xs text-muted-foreground',
+            drag.target?.position === 'root' && 'ring-1 ring-primary'
+          )}
+          onDragOver={(event) => drag.over(event)}
+          onDragLeave={drag.leave}
+          onDrop={(event) => drag.drop(event)}
+        >
+          {t('hosts:moveToRoot')}
+        </div>
+      )}
+    </section>
   )
 }

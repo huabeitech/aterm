@@ -134,5 +134,6 @@
   "nativePlugin.allow": "Permitir",
   "nativePlugin.restoreTitle": "Restaurar backup criptografado?",
   "nativePlugin.restoreMessage": "Substituir conexões, configurações de plugins e dados protegidos? As tarefas dos plugins serão interrompidas.\n\nOrigem: {{source}}\nData: {{date}}\nHosts: {{hosts}}\nPastas: {{folders}}",
-  "nativePlugin.restore": "Restaurar"
+  "nativePlugin.restore": "Restaurar",
+  "connectionHome": "Início"
 }
