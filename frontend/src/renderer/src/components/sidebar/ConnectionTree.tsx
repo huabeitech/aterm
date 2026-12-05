@@ -125,7 +125,7 @@ export function ConnectionTree(props: ConnectionTreeProps) {
             <button
               key={view}
               type="button"
-              className="flex min-h-8 w-full items-center gap-2 rounded-md px-4 py-1 text-left text-sm hover:bg-[var(--theme-tab-hover)] aria-pressed:bg-[var(--theme-tab-active)]"
+              className="flex min-h-8 w-full items-center gap-2 rounded-md py-1 pr-2 pl-6 text-left text-sm hover:bg-[var(--theme-tab-hover)] aria-pressed:bg-[var(--theme-tab-active)]"
               aria-pressed={props.activeView === view}
               onClick={() => props.onSelectView(view)}
             >
