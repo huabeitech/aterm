@@ -56,6 +56,8 @@
   "settings": "Einstellungen",
   "renameDirectory": "Verzeichnis umbenennen",
   "newSubdirectory": "Neues Unterverzeichnis",
+  "noDirectoriesYet": "Noch keine Verzeichnisse",
+  "createFirstDirectoryHint": "Klicke oben auf +, um dein erstes Verzeichnis zu erstellen.",
   "newDirectory": "Neues Verzeichnis",
   "directoryName": "Verzeichnisname",
   "create": "Erstellen",

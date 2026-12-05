@@ -119,8 +119,8 @@ export function ConnectionTree(props: ConnectionTreeProps) {
           <Plus size={16} aria-hidden="true" />
         </Button>
       </header>
-      <ScrollArea className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
-        <div className="px-2 pt-2">
+      <ScrollArea className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:flex! [&_[data-slot=scroll-area-viewport]>div]:min-h-full [&_[data-slot=scroll-area-viewport]>div]:flex-col">
+        <div className="shrink-0 px-2 pt-2">
           {shortcuts.map(({ view, label, icon: Icon }) => (
             <button
               key={view}
@@ -135,76 +135,96 @@ export function ConnectionTree(props: ConnectionTreeProps) {
           ))}
         </div>
         <div className="mx-3 my-2 border-t border-border" />
-        <div
-          ref={treeRef}
-          className="px-2 pb-3"
-          role="tree"
-          aria-label={t('hosts:directories')}
-          aria-busy={props.loading}
-          onKeyDown={navigateTree}
-          onDragOver={drag.backgroundOver}
+        <TreeMenu
+          disabled={disabled}
+          actions={[
+            {
+              label: t('hosts:newDirectory'),
+              icon: <FolderPlus size={14} />,
+              run: () => props.onStartCreateDirectory(),
+              afterClose: true
+            }
+          ]}
         >
-          {rows.map((node) => {
-            const { directory, depth, id, expanded } = node
-            const hasChildren = parents.has(id)
-            const selected = activeDirectoryID === id
-            const dropPosition = drag.target?.id === id ? drag.target.position : undefined
-            const Disclosure = expanded ? ChevronDown : ChevronRight
-            const DirectoryIcon = expanded && hasChildren ? FolderOpen : Folder
-            return (
-              <TreeMenu
-                key={id}
-                disabled={disabled}
-                actions={[
-                  { label: t('hosts:addHost'), icon: <Plus size={14} />, run: () => props.onCreateHost(id), afterClose: true },
-                  { label: t('hosts:newSubdirectory'), icon: <FolderPlus size={14} />, run: () => props.onStartCreateDirectory(id), afterClose: true },
-                  { label: t('hosts:renameDirectory'), icon: <Pencil size={14} />, run: () => props.onStartRenameDirectory(directory), afterClose: true },
-                  { label: t('hosts:delete'), icon: <Trash2 size={14} />, run: () => props.onDeleteDirectory(directory), danger: true, afterClose: true }
-                ]}
-              >
-                <div
-                  role="treeitem"
-                  aria-level={depth + 1}
-                  aria-selected={selected}
-                  aria-expanded={hasChildren ? expanded : undefined}
-                  tabIndex={id === tabStop ? 0 : -1}
-                  onFocus={() => setFocusedID(id)}
-                  title={directory.name}
-                  draggable={!disabled}
-                  data-node-id={id}
-                  data-dragging={props.draggingDirectoryID === id || undefined}
-                  data-drop-position={dropPosition}
-                  className={cn(
-                    'connection-tree-row flex min-h-8 min-w-0 select-none items-center gap-2 rounded-md pr-2 text-sm hover:bg-[var(--theme-tab-hover)] aria-selected:bg-[var(--theme-tab-active)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                    dropPosition === 'inside' && 'ring-1 ring-inset ring-primary'
-                  )}
-                  style={{ paddingLeft: Math.min(depth * 16, 112) }}
-                  onClick={() => {
-                    if (!drag.suppressClick()) props.onSelectDirectory(id)
-                  }}
-                  onDragStart={(event) => drag.start(event, node)}
-                  onDragOver={(event) => drag.over(event, node)}
-                  onDragLeave={drag.leave}
-                  onDrop={(event) => drag.drop(event, node)}
-                  onDragEnd={drag.end}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="grid size-4 shrink-0 place-items-center text-muted-foreground"
-                    onClick={hasChildren ? (event) => {
-                      event.stopPropagation()
-                      if (!drag.suppressClick()) setExpanded(id, !expanded)
-                    } : undefined}
+          <div className="flex-1">
+            {!props.loading && directoryTree.length === 0 && (
+              <div className="space-y-1 px-6 py-2 text-xs text-muted-foreground">
+                <p className="font-medium">{t('hosts:noDirectoriesYet')}</p>
+                <p>{t('hosts:createFirstDirectoryHint')}</p>
+              </div>
+            )}
+            <div
+              ref={treeRef}
+              className="px-2 pb-3"
+              role="tree"
+              aria-label={t('hosts:directories')}
+              aria-busy={props.loading}
+              onKeyDown={navigateTree}
+              onDragOver={drag.backgroundOver}
+            >
+              {rows.map((node) => {
+                const { directory, depth, id, expanded } = node
+                const hasChildren = parents.has(id)
+                const selected = activeDirectoryID === id
+                const dropPosition = drag.target?.id === id ? drag.target.position : undefined
+                const Disclosure = expanded ? ChevronDown : ChevronRight
+                const DirectoryIcon = expanded && hasChildren ? FolderOpen : Folder
+                return (
+                  <TreeMenu
+                    key={id}
+                    disabled={disabled}
+                    actions={[
+                      { label: t('hosts:addHost'), icon: <Plus size={14} />, run: () => props.onCreateHost(id), afterClose: true },
+                      { label: t('hosts:newSubdirectory'), icon: <FolderPlus size={14} />, run: () => props.onStartCreateDirectory(id), afterClose: true },
+                      { label: t('hosts:renameDirectory'), icon: <Pencil size={14} />, run: () => props.onStartRenameDirectory(directory), afterClose: true },
+                      { label: t('hosts:delete'), icon: <Trash2 size={14} />, run: () => props.onDeleteDirectory(directory), danger: true, afterClose: true }
+                    ]}
                   >
-                    {hasChildren && <Disclosure size={13} />}
-                  </span>
-                  <DirectoryIcon size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="truncate">{directory.name}</span>
-                </div>
-              </TreeMenu>
-            )
-          })}
-        </div>
+                    <div
+                      role="treeitem"
+                      aria-level={depth + 1}
+                      aria-selected={selected}
+                      aria-expanded={hasChildren ? expanded : undefined}
+                      tabIndex={id === tabStop ? 0 : -1}
+                      onFocus={() => setFocusedID(id)}
+                      title={directory.name}
+                      draggable={!disabled}
+                      data-node-id={id}
+                      data-dragging={props.draggingDirectoryID === id || undefined}
+                      data-drop-position={dropPosition}
+                      className={cn(
+                        'connection-tree-row flex min-h-8 min-w-0 select-none items-center gap-2 rounded-md pr-2 text-sm hover:bg-[var(--theme-tab-hover)] aria-selected:bg-[var(--theme-tab-active)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                        dropPosition === 'inside' && 'ring-1 ring-inset ring-primary'
+                      )}
+                      style={{ paddingLeft: Math.min(depth * 16, 112) }}
+                      onClick={() => {
+                        if (!drag.suppressClick()) props.onSelectDirectory(id)
+                      }}
+                      onDragStart={(event) => drag.start(event, node)}
+                      onDragOver={(event) => drag.over(event, node)}
+                      onDragLeave={drag.leave}
+                      onDrop={(event) => drag.drop(event, node)}
+                      onDragEnd={drag.end}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="grid size-4 shrink-0 place-items-center text-muted-foreground"
+                        onClick={hasChildren ? (event) => {
+                          event.stopPropagation()
+                          if (!drag.suppressClick()) setExpanded(id, !expanded)
+                        } : undefined}
+                      >
+                        {hasChildren && <Disclosure size={13} />}
+                      </span>
+                      <DirectoryIcon size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="truncate">{directory.name}</span>
+                    </div>
+                  </TreeMenu>
+                )
+              })}
+            </div>
+          </div>
+        </TreeMenu>
       </ScrollArea>
       {drag.active && (
         <div

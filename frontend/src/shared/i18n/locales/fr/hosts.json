@@ -56,6 +56,8 @@
   "settings": "Paramètres",
   "renameDirectory": "Renommer le répertoire",
   "newSubdirectory": "Nouveau sous-répertoire",
+  "noDirectoriesYet": "Aucun répertoire pour le moment",
+  "createFirstDirectoryHint": "Cliquez sur le bouton + ci-dessus pour créer votre premier répertoire.",
   "newDirectory": "Nouveau répertoire",
   "directoryName": "Nom du dossier",
   "create": "Créer",

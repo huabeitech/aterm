@@ -56,6 +56,8 @@
   "settings": "设置",
   "renameDirectory": "重命名目录",
   "newSubdirectory": "新建子目录",
+  "noDirectoriesYet": "暂无目录",
+  "createFirstDirectoryHint": "点击上方的 ＋ 创建第一个目录。",
   "newDirectory": "新建目录",
   "directoryName": "目录名称",
   "create": "创建",

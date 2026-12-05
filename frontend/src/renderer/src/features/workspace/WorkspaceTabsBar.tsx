@@ -84,9 +84,11 @@ export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
         type="button"
         className={cn(
           'mr-1.5 inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-1.5',
-          'text-[var(--mac-secondary-text)] [font:var(--app-text-12)/var(--app-text-16)_var(--font-family-sans)]',
-          'hover:bg-[var(--mac-hover-background)] hover:text-[var(--mac-text)]',
-          'aria-[current=page]:bg-[var(--mac-hover-background)] aria-[current=page]:text-[var(--mac-text)]',
+          'border border-[var(--workspace-tab-hover-border)] bg-[color-mix(in_srgb,var(--workspace-tab-hover-background)_55%,transparent)]',
+          'text-[var(--mac-text)] [font:var(--app-text-12)/var(--app-text-16)_var(--font-family-sans)]',
+          'hover:border-[var(--workspace-tab-active-border)] hover:bg-[var(--workspace-tab-hover-background)]',
+          'aria-[current=page]:border-[var(--workspace-tab-active-border)] aria-[current=page]:bg-[var(--workspace-tab-active-background)]',
+          'aria-[current=page]:text-[var(--workspace-tab-active-text)] aria-[current=page]:shadow-[var(--workspace-tab-active-shadow)]',
           'focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-[var(--mac-secondary-text)] [-webkit-app-region:no-drag]',
         )}
         aria-controls="connection-home"

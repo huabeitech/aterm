@@ -56,6 +56,8 @@
   "settings": "Settings",
   "renameDirectory": "Rename Directory",
   "newSubdirectory": "New Subdirectory",
+  "noDirectoriesYet": "No directories yet",
+  "createFirstDirectoryHint": "Click + above to create your first directory.",
   "newDirectory": "New Directory",
   "directoryName": "Directory name",
   "create": "Create",

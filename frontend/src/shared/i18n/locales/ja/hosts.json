@@ -56,6 +56,8 @@
   "settings": "設定",
   "renameDirectory": "ディレクトリ名を変更",
   "newSubdirectory": "サブディレクトリを作成",
+  "noDirectoriesYet": "ディレクトリがありません",
+  "createFirstDirectoryHint": "上の ＋ をクリックして最初のディレクトリを作成します。",
   "newDirectory": "ディレクトリを作成",
   "directoryName": "ディレクトリ名",
   "create": "作成",
