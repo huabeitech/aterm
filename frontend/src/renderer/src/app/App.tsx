@@ -426,16 +426,16 @@ function Workbench({
         if (!bootstrap.info.localTerminalAvailable) break
         void terminal.open({ kind: 'local' })
         break
-      case 'close-tab':
-        if (
-          isTerminal &&
-          terminal.tabSessions.find((s) => s.id === activeConnectionID)?.kind === 'local'
-        )
-          terminal.closeActive()
-        else if (activeConnectionID) void closeConnection(activeConnectionID)
+      case 'close-tab': {
+        const filesFocused = activeConnectionID &&
+          connectionViews[activeConnectionID] === 'split' &&
+          document.activeElement?.closest('.file-workspace-container')
+        if (isTerminal && !filesFocused && terminal.closeActivePane()) break
+        if (activeConnectionID) void closeConnection(activeConnectionID)
         else if (isPluginWorkspace) tabs.removeTabs([tabs.activeWorkspaceTab])
         else if (isSettings) closeSettings()
         break
+      }
       case 'previous-tab':
         adjacent(-1)
         break

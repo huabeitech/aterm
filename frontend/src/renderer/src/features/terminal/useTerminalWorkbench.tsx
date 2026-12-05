@@ -308,9 +308,14 @@ export function useTerminalWorkbench(
     const group = current.current.groups.find((g) => `terminal:${g.id}` === tabs.activeWorkspaceTab)
     if (group) void split(group.id, group.focused, axis)
   }
-  function closeActive() {
+  function closeActivePane() {
     const group = current.current.groups.find((g) => `terminal:${g.id}` === tabs.activeWorkspaceTab)
-    if (group) closePane(group.id, group.focused)
+    if (!group) return false
+    // Let the workspace close the last SSH pane together with its file session.
+    if (group.root.kind === 'leaf' && current.current.sessions[group.focused]?.kind !== 'local')
+      return false
+    closePane(group.id, group.focused)
+    return true
   }
   function findActive() {
     const group = current.current.groups.find((g) => `terminal:${g.id}` === tabs.activeWorkspaceTab)
@@ -600,7 +605,7 @@ export function useTerminalWorkbench(
     open,
     activate,
     closeGroup,
-    closeActive,
+    closeActivePane,
     findActive,
     splitActive,
     pages,
