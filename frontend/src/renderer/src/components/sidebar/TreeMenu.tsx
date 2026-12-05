@@ -66,6 +66,7 @@ export function TreeMenu({
         <Menu.Portal>
           <Menu.Content
             className={menuClass}
+            {...(dropdown ? { align: 'end', sideOffset: 4 } : {})}
             onCloseAutoFocus={(event) => {
               const action = selectedAction.current
               selectedAction.current = null

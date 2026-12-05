@@ -107,17 +107,25 @@ export function ConnectionTree(props: ConnectionTreeProps) {
     <section className="relative flex min-h-0 min-w-0 flex-col overflow-hidden" aria-label={t('hosts:directories')}>
       <header className="flex h-[calc(53px*var(--app-layout-scale))] shrink-0 items-center justify-between gap-2 border-b border-border px-3">
         <h2 className="truncate text-sm font-medium">{t('hosts:directories')}</h2>
-        <Button
-          variant="outline"
-          size="icon"
-          className="size-[30px] shrink-0"
+        <TreeMenu
+          dropdown
           disabled={disabled}
-          aria-label={t('hosts:newDirectory')}
-          title={t('hosts:newDirectory')}
-          onClick={() => props.onStartCreateDirectory()}
+          actions={[
+            { label: t('hosts:addHost'), icon: <Server size={14} aria-hidden="true" />, run: () => props.onCreateHost(), afterClose: true },
+            { label: t('hosts:addDirectory'), icon: <FolderPlus size={14} aria-hidden="true" />, run: () => props.onStartCreateDirectory(), afterClose: true }
+          ]}
         >
-          <Plus size={16} aria-hidden="true" />
-        </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-[30px] shrink-0"
+            disabled={disabled}
+            aria-label={t('hosts:addOptions')}
+            title={t('hosts:addOptions')}
+          >
+            <Plus size={16} aria-hidden="true" />
+          </Button>
+        </TreeMenu>
       </header>
       <ScrollArea className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:flex! [&_[data-slot=scroll-area-viewport]>div]:min-h-full [&_[data-slot=scroll-area-viewport]>div]:flex-col">
         <div className="shrink-0 px-2 pt-2">

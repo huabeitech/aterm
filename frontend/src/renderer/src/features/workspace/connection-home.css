@@ -3,10 +3,11 @@
 }
 
 .connection-home-name {
-  width: 34%;
+  width: 28%;
 }
 
-.connection-home-date {
+.connection-home-directory,
+col.connection-home-date {
   width: 23%;
 }
 
@@ -54,12 +55,15 @@
 }
 
 @container (max-width: 570px) {
-  .connection-home-date,
-  .connection-home-table :is(th, td):nth-child(3) {
+  .connection-home-date {
     display: none;
   }
 
   .connection-home-name {
-    width: 39%;
+    width: 36%;
+  }
+
+  .connection-home-directory {
+    width: 30%;
   }
 }

@@ -1,7 +1,9 @@
 import { t } from '../../../../../shared/i18n'
+import { directoryScopeIDs } from '../../../../../shared/directoryScope'
 import { isValidHostAlias } from '../../../../../shared/hostAlias'
 import { domain } from '../../../api/types'
 import type { FormState, HostSortScope, ViewID } from '../../../components/common/types'
+import { searchHosts } from '../../../components/hosts/hostSearch'
 
 export function formFromHost(host: domain.Host): FormState {
   return {
@@ -86,6 +88,41 @@ export function hostSortScopeKey(scope: HostSortScope): string {
 export function compareAllHosts(a: domain.Host, b: domain.Host) {
   const recentDifference = timestampValue(b.lastUsedAt) - timestampValue(a.lastUsedAt)
   return recentDifference || a.name.localeCompare(b.name)
+}
+
+export function listHomeHosts(
+  hosts: domain.Host[],
+  directories: domain.Directory[],
+  activeView: ViewID,
+  activeDirectoryID: string | null,
+  query: string,
+  nameSort: 'ascending' | 'descending' | null,
+  language: string
+) {
+  const scope = hostSortScope(activeView, activeDirectoryID)
+  const directoryIDs = scope?.type === 'directory' ? directoryScopeIDs(directories, scope.id) : null
+  let visible: domain.Host[]
+  if (directoryIDs) visible = hosts.filter((host) => directoryIDs.has(host.directoryID))
+  else if (scope) visible = hosts.filter((host) => host.directoryID === scope.id)
+  else if (activeView === 'recent')
+    visible = hosts.filter((host) => timestampValue(host.lastUsedAt) > 0)
+  else visible = [...hosts]
+
+  const searching = Boolean(query.trim())
+  if (searching) visible = searchHosts(visible, query).map(({ host }) => host)
+
+  const collator = new Intl.Collator(language, { numeric: true })
+  const direction = nameSort === 'descending' ? -1 : 1
+  return visible.sort((a, b) => {
+    const aIsDirect = a.directoryID === scope?.id
+    const bIsDirect = b.directoryID === scope?.id
+    if (directoryIDs && aIsDirect !== bIsDirect) return aIsDirect ? -1 : 1
+    if (nameSort) return direction * collator.compare(a.name, b.name)
+    if (activeView === 'recent') return compareAllHosts(a, b)
+    if (searching) return 0
+    if (scope && aIsDirect && bIsDirect) return compareHostsInScope(a, b, scope)
+    return collator.compare(a.name, b.name)
+  })
 }
 
 export function validateForm(form: FormState): Partial<Record<keyof FormState, string>> {

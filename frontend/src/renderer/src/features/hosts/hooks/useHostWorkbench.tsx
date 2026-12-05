@@ -17,8 +17,7 @@ import {
   buildDirectoryOptions
 } from '../../directories/model/directoryModel'
 import { buildSSHCommand } from '../model/sshCommand'
-import { compareAllHosts, compareHostsInScope, hostSortScope, timestampValue } from '../model/hostModel'
-import { searchHosts } from '../../../components/hosts/hostSearch'
+import { hostSortScope, listHomeHosts } from '../model/hostModel'
 import { HostDetailsToolbar } from '../components/HostInspector/HostDetailsToolbar'
 import { HostDetails } from '../components/HostInspector/HostDetails'
 import { BatchAddHostsModal } from '../../../components/hosts/BatchAddHostsModal'
@@ -71,25 +70,11 @@ export function useHostWorkbench(
   const [nameSort, setNameSort] = useState<'ascending' | 'descending' | null>(null)
   const [locatedHost, setLocatedHost] = useState<{ id: string } | null>(null)
   const directoryTree = useMemo(() => buildDirectoryTree(directories), [directories])
-  const homeHosts = useMemo(() => {
-    const scope = hostSortScope(activeView, activeDirectoryID)
-    let visible = scope
-      ? hosts.filter((host) => host.directoryID === scope.id)
-      : activeView === 'recent'
-        ? hosts.filter((host) => timestampValue(host.lastUsedAt) > 0)
-        : [...hosts]
-    if (query.trim()) visible = searchHosts(visible, query).map(({ host }) => host)
-    if (nameSort) {
-      const collator = new Intl.Collator(i18n.language, { numeric: true })
-      const direction = nameSort === 'ascending' ? 1 : -1
-      return visible.sort((a, b) => direction * collator.compare(a.name, b.name))
-    }
-    if (query.trim() && activeView !== 'recent') return visible
-    if (scope) return visible.sort((a, b) => compareHostsInScope(a, b, scope))
-    if (activeView === 'recent') return visible.sort(compareAllHosts)
-    const collator = new Intl.Collator(i18n.language, { numeric: true })
-    return visible.sort((a, b) => collator.compare(a.name, b.name))
-  }, [hosts, activeView, activeDirectoryID, query, nameSort, i18n.language])
+  const homeHosts = useMemo(
+    () =>
+      listHomeHosts(hosts, directories, activeView, activeDirectoryID, query, nameSort, i18n.language),
+    [hosts, directories, activeView, activeDirectoryID, query, nameSort, i18n.language]
+  )
   const [busyAction, setBusyAction] = useState<BusyAction>(null)
   const [loading, setLoading] = useState(true)
   const [editorMode, setEditorMode] = useState<EditorMode>('view')

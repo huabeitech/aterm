@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { validateForm } from '../src/renderer/src/features/hosts/model/hostModel'
+import { listHomeHosts, validateForm } from '../src/renderer/src/features/hosts/model/hostModel'
 import type { FormState } from '../src/renderer/src/components/common/types'
+import type { domain } from '../src/shared/contracts/domain'
 
 const form = (overrides: Partial<FormState> = {}): FormState => ({
   directoryID: '',
@@ -88,6 +89,43 @@ test('host names are required and optional aliases use the exportable character 
       alias
     )
   }
+})
+
+test('the host list puts direct hosts before matches from any descendant directory', () => {
+  const directories = [
+    { id: 'leaf', parentID: 'child' },
+    { id: 'other', parentID: '' },
+    { id: 'parent', parentID: '' },
+    { id: 'child', parentID: 'parent' }
+  ] as domain.Directory[]
+  const host = (name: string, directoryID: string, order?: number) =>
+    ({
+      name,
+      directoryID,
+      alias: '',
+      hostName: '',
+      remark: '',
+      sortOrders: order === undefined ? {} : { 'directory:parent': order }
+    }) as domain.Host
+  const hosts = [
+    host('Alpha API', 'leaf'),
+    host('Other API', 'other'),
+    host('Zulu API', 'parent', 1),
+    host('No directory API', ''),
+    host('Bravo API', 'child'),
+    host('Yankee', 'parent', 0)
+  ]
+  const list = (
+    directoryID: string,
+    query = '',
+    sort: 'ascending' | 'descending' | null = null
+  ) => listHomeHosts(hosts, directories, 'directory', directoryID, query, sort, 'en')
+    .map(({ name }) => name)
+  assert.deepEqual(list('parent'), ['Yankee', 'Zulu API', 'Alpha API', 'Bravo API'])
+  assert.deepEqual(list('parent', 'API'), ['Zulu API', 'Alpha API', 'Bravo API'])
+  assert.deepEqual(list('parent', '', 'descending'), ['Zulu API', 'Yankee', 'Bravo API', 'Alpha API'])
+  assert.deepEqual(list('child'), ['Bravo API', 'Alpha API'])
+  assert.deepEqual(list('leaf'), ['Alpha API'])
 })
 
 test('the host editor name and export hint follow the selected language', async () => {

@@ -1,4 +1,4 @@
-import { type DragEvent, useEffect, useRef, useState } from 'react'
+import { type DragEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { domain } from '../../../api/types'
 import type { HostSortScope } from '../../../components/common/types'
 import { getHostDragIDs } from '../../../components/hosts/selectionState'
@@ -30,6 +30,11 @@ export function useHostReordering({
   )
   const drag = useRef<{ ids: string[]; listeners: AbortController } | null>(null)
   const canReorder = reorderScope !== null
+  const reorderableIDs = useMemo(
+    () =>
+      new Set(hosts.filter((host) => host.directoryID === reorderScope?.id).map((host) => host.id)),
+    [hosts, reorderScope?.id]
+  )
 
   useEffect(() => () => drag.current?.listeners.abort(), [])
 
@@ -72,7 +77,10 @@ export function useHostReordering({
 
   function handleHostDragOver(event: DragEvent<HTMLTableRowElement>, targetHost: domain.Host) {
     const draggedIDs = drag.current?.ids
-    if (!canReorder || !draggedIDs?.length || draggedIDs.includes(targetHost.id)) return
+    if (!canDropToPosition(draggedIDs, targetHost.id)) {
+      setHostDropTarget(null)
+      return
+    }
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
     const nextPlacement = placement(event)
@@ -83,8 +91,18 @@ export function useHostReordering({
     )
   }
 
+  function canDropToPosition(draggedIDs: string[] | undefined, targetID: string) {
+    return (
+      canReorder &&
+      reorderableIDs.has(targetID) &&
+      draggedIDs?.length &&
+      !draggedIDs.includes(targetID) &&
+      draggedIDs.every((id) => reorderableIDs.has(id))
+    )
+  }
+
   function dropHostsToPosition(event: DragEvent<HTMLTableRowElement>, targetHost: domain.Host) {
-    if (!canReorder || !reorderScope) return
+    if (!reorderScope || !canDropToPosition(drag.current?.ids, targetHost.id)) return
     event.preventDefault()
     const draggedIDs = new Set(drag.current?.ids)
     if (!draggedIDs.size || draggedIDs.has(targetHost.id)) return
@@ -102,7 +120,7 @@ export function useHostReordering({
     setReordered({ source: hosts, hosts: nextHosts })
     onReorderHosts(
       reorderScope,
-      nextHosts.map((host) => host.id)
+      nextHosts.filter((host) => reorderableIDs.has(host.id)).map((host) => host.id)
     )
   }
 

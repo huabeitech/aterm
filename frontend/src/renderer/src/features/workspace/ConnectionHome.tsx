@@ -106,9 +106,13 @@ function ConnectionList({
     [i18n.language]
   )
   const {
-    activeView, activeDirectoryID, directoryTree, homeHosts, loading, busyAction,
+    activeView, activeDirectoryID, directoryTree, directoryOptions, homeHosts, loading, busyAction,
     query, setQuery, selectedID, selectedIDs, locatedHost, nameSort, setNameSort
   } = library
+  const directoryPaths = useMemo(
+    () => new Map(directoryOptions.map(({ id, label }) => [id, label])),
+    [directoryOptions]
+  )
   const selected = new Set(selectedIDs)
   const selectedHost = selectedIDs.length === 1
   const canConnect = connectionAvailable && !busyAction
@@ -215,6 +219,7 @@ function ConnectionList({
           <colgroup>
             <col className="connection-home-name" />
             <col />
+            <col className="connection-home-directory" />
             <col className="connection-home-date" />
             <col className="w-11" />
           </colgroup>
@@ -222,7 +227,8 @@ function ConnectionList({
             <tr>
               <th scope="col" aria-sort={sortDirection} className="pl-2">{nameColumn}</th>
               <th scope="col" className="truncate px-3">{t('hosts:connectionAddress')}</th>
-              <th scope="col" aria-sort={activeView === 'recent' && !nameSort ? 'descending' : undefined} className="truncate px-3">{t('hosts:lastConnected')}</th>
+              <th scope="col" className="truncate px-3">{t('hosts:directory')}</th>
+              <th scope="col" aria-sort={activeView === 'recent' && !nameSort ? 'descending' : undefined} className="connection-home-date truncate px-3">{t('hosts:lastConnected')}</th>
               <th scope="col"><span className="sr-only">{t('hosts:hostActions')}</span></th>
             </tr>
           </thead>
@@ -230,6 +236,7 @@ function ConnectionList({
             {orderedHosts.map((host, index) => {
               const actions = rowActions(host)
               const address = connectionAddress(host)
+              const directoryPath = directoryPaths.get(host.directoryID)
               const timestamp = timestampValue(host.lastUsedAt)
               const dropPlacement = hostDropTarget?.id === host.id ? hostDropTarget.placement : undefined
               return (
@@ -264,7 +271,8 @@ function ConnectionList({
                       </div>
                     </td>
                     <td className="truncate px-3 font-mono text-xs text-muted-foreground" title={address}>{address}</td>
-                    <td className="truncate px-3 text-xs tabular-nums text-muted-foreground">
+                    <td className="truncate px-3 text-muted-foreground" title={directoryPath}>{directoryPath}</td>
+                    <td className="connection-home-date truncate px-3 text-xs tabular-nums text-muted-foreground">
                       {timestamp > 0 ? <time dateTime={host.lastUsedAt} title={formatDate.format(timestamp)}>{formatDate.format(timestamp)}</time> : '—'}
                     </td>
                     <td className="text-center" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
