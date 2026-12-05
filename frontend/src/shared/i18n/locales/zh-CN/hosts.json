@@ -130,6 +130,8 @@
   "privateMaterialStaysEncryptedInAterm": "私钥始终在 aTerm 中加密保存。",
   "selectAManagedKey": "选择托管密钥",
   "primaryApiGateway": "例如：主 API 网关",
+  "hostSettings": "主机设置",
+  "basicInformation": "基本信息",
   "advancedSettings": "高级设置",
   "connectionOptions": "连接选项",
   "chooseAHostSavedInAtermLeaveEmptyForADirectConnection": "选择 aTerm 中已保存的主机，留空则直接连接。",

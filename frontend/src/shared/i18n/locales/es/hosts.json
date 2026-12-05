@@ -130,6 +130,8 @@
   "privateMaterialStaysEncryptedInAterm": "Los datos privados de la clave permanecen cifrados en aTerm.",
   "selectAManagedKey": "Seleccionar una clave administrada",
   "primaryApiGateway": "Puerta de enlace principal de API",
+  "hostSettings": "Configuración del host",
+  "basicInformation": "Información básica",
   "advancedSettings": "Configuración avanzada",
   "connectionOptions": "Opciones de conexión",
   "chooseAHostSavedInAtermLeaveEmptyForADirectConnection": "Elige un host guardado en aTerm. Déjalo vacío para una conexión directa.",

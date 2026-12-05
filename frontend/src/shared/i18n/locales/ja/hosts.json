@@ -130,6 +130,8 @@
   "privateMaterialStaysEncryptedInAterm": "秘密鍵のデータは aTerm 内で暗号化されたまま保持されます。",
   "selectAManagedKey": "管理対象の鍵を選択",
   "primaryApiGateway": "メイン API ゲートウェイ",
+  "hostSettings": "ホスト設定",
+  "basicInformation": "基本情報",
   "advancedSettings": "詳細設定",
   "connectionOptions": "接続オプション",
   "chooseAHostSavedInAtermLeaveEmptyForADirectConnection": "aTerm に保存されたホストを選択してください。空欄にすると直接接続します。",

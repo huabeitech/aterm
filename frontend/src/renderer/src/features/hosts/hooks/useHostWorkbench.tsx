@@ -1,18 +1,10 @@
 import { t } from '../../../../../shared/i18n'
 import { useTranslation } from 'react-i18next'
-import { cn } from '@/lib/utils'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { useAppUI } from '@/components/ui/confirm-provider'
 import { Save, Server } from 'lucide-react'
-import { ScrollArea } from '../../../components/common/ScrollArea'
 import { HostEditorForm } from '../components/HostInspector/HostEditorForm'
 import { useHostRepository } from './useHostRepository'
 import { useDirectoryRepository } from '../../directories/hooks/useDirectoryRepository'
@@ -363,11 +355,10 @@ export function useHostWorkbench(
           }}
         >
           <DialogContent
-            className="host-editor-modal flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-[min(calc(100vw-2rem),calc(640px*var(--app-layout-scale)))]"
+            className="host-editor-modal flex max-h-[calc(100vh-4rem)] flex-col gap-0 p-0 sm:max-w-[min(calc(100vw-2rem),calc(640px*var(--app-layout-scale)))]"
             aria-describedby={undefined}
             showCloseButton={!busyAction}
             onOpenAutoFocus={(event) => {
-              // The first tabbable element is the alias help tooltip, not the input.
               event.preventDefault()
               nameInputRef.current?.focus()
             }}
@@ -376,35 +367,20 @@ export function useHostWorkbench(
               if (busyAction) event.preventDefault()
             }}
           >
-            <DialogHeader className="shrink-0 border-b border-border px-5 py-4">
-              <DialogTitle>
-                {editorMode === 'create' ? t('hosts:addHost') : t('hosts:editHost')}
-              </DialogTitle>
-            </DialogHeader>
-            <ScrollArea
-              className={cn(
-                'inspector-scroll min-h-0 overflow-auto p-4 overflow-y-auto [.host-inspector_&]:p-3 host-editor-modal-scroll',
-                '[.host-editor-modal_&]:max-h-[min(65vh,_640px)] [.host-editor-modal_&]:py-4 [.host-editor-modal_&]:px-5 [.host-editor-modal_&]:flex-1',
-                '[.host-editor-modal_&]:min-h-0'
-              )}
-            >
-              {editorOpen && (
-                <HostEditorForm
-                  key={`${editorMode}:${selected?.id ?? 'new'}`}
-                  mode={editorMode}
-                  nameInputRef={nameInputRef}
-                  hostID={editorMode === 'edit' ? selected?.id : undefined}
-                  form={form}
-                  directories={directoryOptions}
-                  hosts={hosts}
-                  errors={formErrors}
-                  onChange={(next) => {
-                    setForm(next)
-                    setFormErrors({})
-                  }}
-                />
-              )}
-            </ScrollArea>
+            <HostEditorForm
+              key={`${editorMode}:${selected?.id ?? 'new'}`}
+              mode={editorMode}
+              nameInputRef={nameInputRef}
+              hostID={editorMode === 'edit' ? selected?.id : undefined}
+              form={form}
+              directories={directoryOptions}
+              hosts={hosts}
+              errors={formErrors}
+              onChange={(next) => {
+                setForm(next)
+                setFormErrors({})
+              }}
+            />
             <DialogFooter className="shrink-0 border-t border-border px-5 py-3">
               <Button
                 variant="outline"

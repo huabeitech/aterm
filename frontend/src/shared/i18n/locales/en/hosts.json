@@ -130,6 +130,8 @@
   "privateMaterialStaysEncryptedInAterm": "Private material stays encrypted in aTerm.",
   "selectAManagedKey": "Select a managed key",
   "primaryApiGateway": "Primary API gateway",
+  "hostSettings": "Host settings",
+  "basicInformation": "Basic information",
   "advancedSettings": "Advanced settings",
   "connectionOptions": "Connection options",
   "chooseAHostSavedInAtermLeaveEmptyForADirectConnection": "Choose a host saved in aTerm. Leave empty for a direct connection.",

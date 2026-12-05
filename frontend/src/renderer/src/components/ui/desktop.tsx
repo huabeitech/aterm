@@ -64,6 +64,7 @@ export function Field({
   className?: string
 }) {
   const id = useId()
+  const tooltipDescriptionId = tooltip ? `${id}-description` : undefined
   return (
     <FormField
       data-invalid={!!help}
@@ -73,6 +74,7 @@ export function Field({
       )}
       role="group"
       aria-labelledby={label ? id : undefined}
+      aria-describedby={tooltipDescriptionId}
     >
       {label && (
         <FieldLabel id={id}>
@@ -80,16 +82,15 @@ export function Field({
           {required && <span className="text-destructive">*</span>}
           {tooltip && (
             <Tip title={tooltip}>
-              <span
-                tabIndex={0}
-                aria-label={t('common:fieldHelp', { label })}
-                className="cursor-help text-muted-foreground"
-              >
+              <span aria-hidden="true" className="cursor-help text-muted-foreground">
                 ⓘ
               </span>
             </Tip>
           )}
         </FieldLabel>
+      )}
+      {tooltip && (
+        <span id={tooltipDescriptionId} hidden>{tooltip}</span>
       )}
       {children}
       {help && <FieldError>{help}</FieldError>}

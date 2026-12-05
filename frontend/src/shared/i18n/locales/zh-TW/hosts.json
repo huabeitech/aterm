@@ -130,6 +130,8 @@
   "privateMaterialStaysEncryptedInAterm": "私鑰始終在 aTerm 中加密儲存。",
   "selectAManagedKey": "選擇代管金鑰",
   "primaryApiGateway": "例如：主 API 閘道器",
+  "hostSettings": "主機設定",
+  "basicInformation": "基本資訊",
   "advancedSettings": "高階設定",
   "connectionOptions": "連線選項",
   "chooseAHostSavedInAtermLeaveEmptyForADirectConnection": "選擇 aTerm 中已儲存的主機，留空則直接連線。",
