@@ -37,13 +37,14 @@ export function createWailsKeyboard(dispatch: (command: Command) => void, closeE
   let mode: InputMode = editor ? 'editable' : 'normal'
   let bootstrap: Bootstrap | undefined
   let commandHeld = false
+  let tabHintTimer: number | undefined
   const noHints: readonly number[] = []
   let tabHints = noHints
   const hintListeners = new Set<() => void>()
 
   function updateTabHints() {
     const config = bootstrap
-    const nextHints = commandHeld && config?.info.platform === 'darwin' && mode !== 'recorder'
+    const nextHints = commandHeld && tabHintTimer === undefined && config?.info.platform === 'darwin' && mode !== 'recorder'
       ? workspaceTabNumbers.filter(number =>
         workspaceKeyCommand({
           key: String(number), metaKey: true, ctrlKey: false, shiftKey: false,
@@ -59,6 +60,15 @@ export function createWailsKeyboard(dispatch: (command: Command) => void, closeE
   function setCommandHeld(held: boolean) {
     if (commandHeld === held) return
     commandHeld = held
+    if (held) {
+      tabHintTimer = window.setTimeout(() => {
+        tabHintTimer = undefined
+        updateTabHints()
+      }, 1000)
+      return
+    }
+    window.clearTimeout(tabHintTimer)
+    tabHintTimer = undefined
     updateTabHints()
   }
 
