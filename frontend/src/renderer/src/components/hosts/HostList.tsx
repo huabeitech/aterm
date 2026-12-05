@@ -112,7 +112,6 @@ export const HostList = memo(function HostList({
     hostDropTarget,
     canReorder,
     startHostDrag,
-    finishHostDrag,
     handleHostDragOver,
     dropHostsToPosition
   } = useHostReordering({
@@ -321,7 +320,6 @@ export const HostList = memo(function HostList({
                 onDragStart={(event) => startHostDrag(event, host)}
                 onDragOver={(event) => handleHostDragOver(event, host)}
                 onDrop={(event) => dropHostsToPosition(event, host)}
-                onDragEnd={finishHostDrag}
                 onContextMenu={(event) => {
                   event.preventDefault()
                   const ids = selectedIDs.includes(host.id) ? selectedIDs : [host.id]

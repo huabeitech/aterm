@@ -1,4 +1,4 @@
-import { type DragEvent, useRef, useState } from 'react'
+import { type DragEvent, useEffect, useRef, useState } from 'react'
 import { domain } from '../../../api/types'
 import type { HostSortScope } from '../../../components/common/types'
 import { getHostDragIDs } from '../../../components/hosts/selectionState'
@@ -28,9 +28,10 @@ export function useHostReordering({
   const [hostDropTarget, setHostDropTarget] = useState<{ id: string; placement: Placement } | null>(
     null
   )
-  const draggingHostIDsRef = useRef<string[]>([])
+  const drag = useRef<{ ids: string[]; listeners: AbortController } | null>(null)
   const canReorder = reorderScope !== null
 
+  useEffect(() => () => drag.current?.listeners.abort(), [])
 
   function startHostDrag(event: DragEvent<HTMLTableRowElement>, host: domain.Host) {
     if (!canReorder && !allowDrag) {
@@ -41,13 +42,24 @@ export function useHostReordering({
     event.dataTransfer.effectAllowed = 'move'
     event.dataTransfer.setData('application/x-ssh-connect-hosts', JSON.stringify(dragIDs))
     event.dataTransfer.setData('text/plain', dragIDs.join(','))
-    draggingHostIDsRef.current = dragIDs
+    drag.current?.listeners.abort()
+    const listeners = new AbortController()
+    const { signal } = listeners
+    drag.current = { ids: dragIDs, listeners }
+    event.currentTarget.addEventListener('dragend', finishHostDrag, { signal })
+    window.addEventListener('drop', () => {
+      // Let the drop target use the drag state before clearing it.
+      window.setTimeout(() => {
+        if (!signal.aborted) finishHostDrag()
+      }, 0)
+    }, { capture: true, signal })
     setDraggingHostIDs(dragIDs)
     onHostDragStart(dragIDs)
   }
 
   function finishHostDrag() {
-    draggingHostIDsRef.current = []
+    drag.current?.listeners.abort()
+    drag.current = null
     setDraggingHostIDs([])
     setHostDropTarget(null)
     onHostDragEnd()
@@ -59,8 +71,8 @@ export function useHostReordering({
   }
 
   function handleHostDragOver(event: DragEvent<HTMLTableRowElement>, targetHost: domain.Host) {
-    const draggedIDs = draggingHostIDsRef.current
-    if (!canReorder || !draggedIDs.length || draggedIDs.includes(targetHost.id)) return
+    const draggedIDs = drag.current?.ids
+    if (!canReorder || !draggedIDs?.length || draggedIDs.includes(targetHost.id)) return
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
     const nextPlacement = placement(event)
@@ -74,7 +86,7 @@ export function useHostReordering({
   function dropHostsToPosition(event: DragEvent<HTMLTableRowElement>, targetHost: domain.Host) {
     if (!canReorder || !reorderScope) return
     event.preventDefault()
-    const draggedIDs = new Set(draggingHostIDsRef.current)
+    const draggedIDs = new Set(drag.current?.ids)
     if (!draggedIDs.size || draggedIDs.has(targetHost.id)) return
     const draggedHosts = orderedHosts.filter((host) => draggedIDs.has(host.id))
     const remainingHosts = orderedHosts.filter((host) => !draggedIDs.has(host.id))
@@ -100,7 +112,6 @@ export function useHostReordering({
     hostDropTarget,
     canReorder,
     startHostDrag,
-    finishHostDrag,
     handleHostDragOver,
     dropHostsToPosition
   }

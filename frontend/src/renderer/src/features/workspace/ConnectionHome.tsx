@@ -136,7 +136,7 @@ function ConnectionList({
     : t(activeView === 'recent' ? 'hosts:recentlyUsed' : activeView === 'uncategorized' ? 'hosts:uncategorized' : 'hosts:allHosts')
   const {
     orderedHosts, draggingHostIDs, hostDropTarget,
-    startHostDrag, finishHostDrag, handleHostDragOver, dropHostsToPosition
+    startHostDrag, handleHostDragOver, dropHostsToPosition
   } = useHostReordering({
     hosts: homeHosts,
     selectedIDs,
@@ -274,7 +274,6 @@ function ConnectionList({
                     onDoubleClick={() => { if (canConnect) library.onConnectHost(host.id) }}
                     onKeyDown={(event) => onRowKey(event, host, index)}
                     onDragStart={(event) => startHostDrag(event, host)}
-                    onDragEnd={finishHostDrag}
                     onDragOver={(event) => handleHostDragOver(event, host)}
                     onDrop={(event) => dropHostsToPosition(event, host)}
                   >
