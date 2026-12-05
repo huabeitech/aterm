@@ -142,7 +142,8 @@ export function SearchSelect({
   useTranslation()
   const [open, setOpen] = useState(false)
   const selected = options.find((option) => option.value === value)
-  const choices = clearable ? [{ value: '', label: placeholder }, ...options] : options
+  const choices =
+    clearable && value ? [{ value: '', label: t('common:clear') }, ...options] : options
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>

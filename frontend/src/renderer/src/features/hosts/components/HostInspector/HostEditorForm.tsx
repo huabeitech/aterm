@@ -230,17 +230,36 @@ export function HostEditorForm({
                   </div>
                 </div>
               </DetailSection>
-              <DetailSection title={t('hosts:authentication')} grouped>
-                <Tabs
-                  value={passwordMode ? 'password' : 'publicKey'}
-                  onValueChange={selectAuthentication}
-                  className="mb-3"
-                >
-                  <TabsList className="h-8">
-                    <TabsTrigger value="publicKey">{t('hosts:publicKey')}</TabsTrigger>
-                    <TabsTrigger value="password">{t('hosts:password')}</TabsTrigger>
-                  </TabsList>
-                </Tabs>
+              <DetailSection
+                title={t('hosts:authentication')}
+                grouped
+                headerAction={
+                  <Tabs
+                    value={passwordMode ? 'password' : 'publicKey'}
+                    onValueChange={selectAuthentication}
+                    className="-my-1 ml-auto"
+                  >
+                    <TabsList
+                      aria-label={t('hosts:authentication')}
+                      variant="line"
+                      className="gap-2 p-0 group-data-[orientation=horizontal]/tabs:h-auto"
+                    >
+                      <TabsTrigger
+                        value="publicKey"
+                        className="h-auto border-0 transition-colors group-data-[orientation=horizontal]/tabs:after:bottom-0"
+                      >
+                        {t('hosts:publicKey')}
+                      </TabsTrigger>
+                      <TabsTrigger
+                        value="password"
+                        className="h-auto border-0 transition-colors group-data-[orientation=horizontal]/tabs:after:bottom-0"
+                      >
+                        {t('hosts:password')}
+                      </TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                }
+              >
                 {passwordMode ? (
                   <>
                     {mode === 'edit' && form.passwordState === 'saved' ? (
@@ -265,7 +284,7 @@ export function HostEditorForm({
                         </div>
                       </Field>
                     ) : (
-                      <Field label={t('hosts:password')} extra={t('hosts:storedInEncryptedSecureData')}>
+                      <Field label={t('hosts:password')}>
                         <PasswordInput
                           aria-label={t('hosts:password')}
                           value={form.password}
@@ -326,7 +345,6 @@ export function HostEditorForm({
                         label={t('hosts:managedSshKey')}
                         required
                         help={errors.identityFile}
-                        extra={t('hosts:privateMaterialStaysEncryptedInAterm')}
                       >
                         {keysLocked ? (
                           <Button size="sm" disabled={!!keysBusy} onClick={() => void unlockManagedKeys()}>
@@ -361,17 +379,14 @@ export function HostEditorForm({
             </div>
           </TabsContent>
           <TabsContent value="advanced">
-            <div className="host-editor grid gap-3 px-5 py-4">
+            <div className="host-editor grid gap-3 p-3">
               <DetailSection title={t('hosts:connectionOptions')} grouped>
-                <Field
-                  label={t('hosts:jumpHost')}
-                  extra={t('hosts:chooseAHostSavedInAtermLeaveEmptyForADirectConnection')}
-                >
+                <Field label={t('hosts:jumpHost')}>
                   <SearchSelect
                     label={t('hosts:jumpHost')}
                     value={form.jumpHostID || undefined}
                     clearable
-                    placeholder={t('hosts:directConnection')}
+                    placeholder=""
                     onChange={(value) => {
                       const jump = hosts.find((host) => host.id === value)
                       onChange({
@@ -388,7 +403,7 @@ export function HostEditorForm({
                       }))}
                   />
                 </Field>
-                <div className="host-editor-switches grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,16em),1fr))]">
+                <div className="host-editor-switches mt-3 grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,16em),1fr))]">
                   <Field label={t('hosts:agentForwarding')}>
                     <Switch
                       aria-label={t('hosts:agentForwarding')}
