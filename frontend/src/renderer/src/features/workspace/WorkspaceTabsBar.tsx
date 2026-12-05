@@ -79,6 +79,23 @@ export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
   const plugins = usePluginCatalog()
   return (
     <HoverDetailsGroup>
+      <button
+        id="connection-home-button"
+        type="button"
+        className={cn(
+          'mr-1.5 inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-1.5',
+          'text-[var(--mac-secondary-text)] [font:var(--app-text-12)/var(--app-text-16)_var(--font-family-sans)]',
+          'hover:bg-[var(--mac-hover-background)] hover:text-[var(--mac-text)]',
+          'aria-[current=page]:bg-[var(--mac-hover-background)] aria-[current=page]:text-[var(--mac-text)]',
+          'focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-[var(--mac-secondary-text)] [-webkit-app-region:no-drag]',
+        )}
+        aria-controls="connection-home"
+        aria-current={props.activeTab === 'home' ? 'page' : undefined}
+        onClick={() => props.onActivateTab('home')}
+      >
+        <House size={14} aria-hidden="true" />
+        {t('native:connectionHome')}
+      </button>
       <div
         className="workspace-tabs flex flex-1 items-center min-w-0 gap-1.5 overflow-x-auto [scrollbar-width:none] select-none [-webkit-app-region:drag] [&::-webkit-scrollbar]:hidden"
         ref={props.containerRef}
@@ -88,18 +105,7 @@ export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
       >
         {props.tabs.map((workspaceTab) => {
           const tab = workspaceTab.id
-          if (tab === 'home') {
-            return (
-              <WorkspaceTab
-                key={tab}
-                tab={tab}
-                label={t('native:connectionHome')}
-                icon={<House size={14} aria-hidden="true" />}
-                active={props.activeTab === tab}
-                onActivate={() => props.onActivateTab(tab)}
-              />
-            )
-          }
+          if (tab === 'home') return null
           if (tab.startsWith('plugin:')) {
             const [, pluginID, viewID] = tab.split(':')
             const plugin = plugins.find((p) => p.manifest.id === pluginID)

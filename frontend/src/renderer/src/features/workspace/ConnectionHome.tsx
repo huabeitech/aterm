@@ -49,10 +49,9 @@ export function ConnectionHome({
     useSidebarWidth('aterm.hostInspector.width', 320)
   const inspectorLabel = t(inspectorOpen ? 'hosts:hideHostDetails' : 'hosts:showHostDetails')
   return (
-    <div
+    <section
       id="connection-home"
-      role="tabpanel"
-      aria-labelledby="connection-home-tab"
+      aria-labelledby="connection-home-button"
       className="connection-home h-full min-h-0 min-w-0"
       hidden={!active}
     >
@@ -96,7 +95,7 @@ export function ConnectionHome({
         </SidebarLayout>
       </SidebarLayout>
       {active && <DirectoryEditorDialog {...library} />}
-    </div>
+    </section>
   )
 }
 

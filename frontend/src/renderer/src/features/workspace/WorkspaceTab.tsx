@@ -36,7 +36,7 @@ type DragProps = {
   onDragEnd: () => void
 }
 
-type WorkspaceTabProps = {
+type WorkspaceTabProps = DragProps & {
   tab: WorkspaceTabID
   label: string
   icon: ReactNode
@@ -47,15 +47,11 @@ type WorkspaceTabProps = {
   onResetName?: () => void
   active: boolean
   onActivate: () => void
-} & (
-  | (DragProps & {
-      onClose: () => void
-      onCloseAll: () => void
-      onCloseOther: (tab: WorkspaceTabID) => void
-      onCloseToRight: (tab: WorkspaceTabID) => void
-    })
-  | { [Key in keyof DragProps | 'onClose' | 'onCloseAll' | 'onCloseOther' | 'onCloseToRight']?: never }
-)
+  onClose: () => void
+  onCloseAll: () => void
+  onCloseOther: (tab: WorkspaceTabID) => void
+  onCloseToRight: (tab: WorkspaceTabID) => void
+}
 
 export function WorkspaceTab({
   tab,
@@ -113,21 +109,21 @@ export function WorkspaceTab({
       key: 'close-other',
       icon: <PanelLeftClose size={14} />,
       label: t('terminal:closeOtherTabs'),
-      onClick: () => onCloseOther?.(tab)
+      onClick: () => onCloseOther(tab)
     },
     {
       key: 'close-right',
       icon: <ArrowRightToLine size={14} />,
       label: t('terminal:closeTabsToTheRight'),
-      onClick: () => onCloseToRight?.(tab)
+      onClick: () => onCloseToRight(tab)
     }
   ]
   const content = (
     <div
-      draggable={!!onDragStart}
-      onDragStart={onDragStart && ((event) => onDragStart(event, tab))}
-      onDragOver={onDragOver && ((event) => onDragOver(event, tab))}
-      onDrop={onDrop && ((event) => onDrop(event, tab))}
+      draggable
+      onDragStart={(event) => onDragStart(event, tab)}
+      onDragOver={(event) => onDragOver(event, tab)}
+      onDrop={(event) => onDrop(event, tab)}
       onDragEnd={onDragEnd}
       className={cn(
         'workspace-tab workspace-tab-enter relative items-center justify-center h-7 text-[var(--mac-secondary-text)] [font:var(--app-text-12)/var(--app-text-16)_var(--font-family-sans)] bg-transparent border border-transparent rounded-[7px]',
@@ -156,8 +152,6 @@ export function WorkspaceTab({
         type="button"
         role="tab"
         aria-selected={active}
-        aria-controls={tab === 'home' ? 'connection-home' : undefined}
-        id={tab === 'home' ? 'connection-home-tab' : undefined}
         onClick={onActivate}
       >
         {icon}
@@ -170,24 +164,21 @@ export function WorkspaceTab({
           <span className="workspace-tab-number shrink-0 opacity-65 tabular-nums"> · {number}</span>
         )}
       </button>
-      {onClose && (
-        <button
-          type="button"
-          className={cn(
-            'workspace-tab-close inline-flex items-center justify-center h-7 text-[var(--mac-secondary-text)] [font:var(--app-text-12)/1_var(--font-family-sans)]',
-            'bg-transparent border-0 rounded-[7px] w-7 p-0 opacity-66 hover:opacity-100'
-          )}
-          aria-label={t('terminal:closeTabLabel', {
-            label: `${label}${number !== undefined ? ` · ${number}` : ''}`
-          })}
-          onClick={onClose}
-        >
-          <X size={13} />
-        </button>
-      )}
+      <button
+        type="button"
+        className={cn(
+          'workspace-tab-close inline-flex items-center justify-center h-7 text-[var(--mac-secondary-text)] [font:var(--app-text-12)/1_var(--font-family-sans)]',
+          'bg-transparent border-0 rounded-[7px] w-7 p-0 opacity-66 hover:opacity-100'
+        )}
+        aria-label={t('terminal:closeTabLabel', {
+          label: `${label}${number !== undefined ? ` · ${number}` : ''}`
+        })}
+        onClick={onClose}
+      >
+        <X size={13} />
+      </button>
     </div>
   )
-  if (!onClose) return content
   return (
     <ActionMenu context actions={menuItems} onOpenChange={setMenuOpen}>
       {tooltip ? (
