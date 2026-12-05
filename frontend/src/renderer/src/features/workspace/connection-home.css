@@ -16,7 +16,7 @@
 }
 
 .connection-home-table td {
-  height: calc(36px * var(--app-layout-scale));
+  height: calc(42px * var(--app-layout-scale));
   border-bottom: 1px solid color-mix(in srgb, var(--mac-separator) 60%, transparent);
 }
 

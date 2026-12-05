@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
-  ArrowDown, ArrowUp, ClipboardList, Copy, Ellipsis, Eye, Folder, FolderInput, FolderOpen,
+  ArrowDown, ArrowUp, ClipboardList, Copy, Ellipsis, Eye, Folder, FolderInput,
   PanelRight, Pencil, Server, Trash2, Zap
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -16,7 +16,6 @@ import { formatCommandPaletteShortcut } from '../../components/common/commandPal
 import { SidebarLayout } from '../../components/layout/SidebarLayout'
 import { ConnectionTree } from '../../components/sidebar/ConnectionTree'
 import { DirectoryEditorDialog } from '../../components/sidebar/DirectoryEditorDialog'
-import { RenameConnectionDialog } from '../../components/sidebar/RenameConnectionDialog'
 import { HostListAddAction, HostListSearch } from '../hosts/components/HostListToolbar'
 import { useHostReordering } from '../hosts/hooks/useHostReordering'
 import type { useHostWorkbench } from '../hosts/hooks/useHostWorkbench'
@@ -118,7 +117,6 @@ function ConnectionList({
   inspectorToggle: ReactNode
 }) {
   const { i18n } = useTranslation()
-  const [renameHost, setRenameHost] = useState<domain.Host | null>(null)
   const [move, setMove] = useState<{ ids: string[]; directoryID: string } | null>(null)
   const rows = useRef(new Map<string, HTMLTableRowElement>())
   const lastLocated = useRef<Library['locatedHost']>(null)
@@ -187,10 +185,8 @@ function ConnectionList({
     return [
       ...(ids.length === 1 ? [
         { key: 'connect', label: t('hosts:connect'), icon: <Zap size={14} />, disabled: !canConnect, onClick: () => library.onConnectHost(host.id) },
-        { key: 'files', label: t('hosts:openSftp'), icon: <FolderOpen size={14} />, disabled: !canConnect, onClick: () => library.onOpenFiles(host.id) },
         { key: 'details', label: t('hosts:details'), icon: <Eye size={14} />, onClick: () => library.onOpenHost(host.id) },
         { key: 'edit', label: t('hosts:edit'), icon: <Pencil size={14} />, onClick: () => library.onEditHost(host.id) },
-        { key: 'rename', label: t('hosts:rename'), onClick: () => setRenameHost(host) },
         { key: 'copy', label: t('hosts:copySshCommand'), icon: <Copy size={14} />, onClick: () => void library.onCopySSHCommand(host.id) }
       ] : []),
       { key: 'move', label: t('hosts:moveToDirectory'), icon: <FolderInput size={14} />, onClick: () => setMove({ ids, directoryID: host.directoryID }) },
@@ -321,13 +317,6 @@ function ConnectionList({
         <span role="status">{t('hosts:hostListCount', { count: orderedHosts.length })}</span>
         {selectedHost && canConnect && <span className="truncate">{t('hosts:connectSelectedHint')}</span>}
       </footer>
-      {active && renameHost && (
-        <RenameConnectionDialog
-          initialName={renameHost.name}
-          onClose={() => setRenameHost(null)}
-          onSave={(name) => library.onRenameHost(renameHost.id, name)}
-        />
-      )}
       <Dialog open={active && !!move} onOpenChange={(open) => { if (!open) setMove(null) }}>
         {move && (
           <DialogContent className="sm:max-w-sm" aria-describedby={undefined}>

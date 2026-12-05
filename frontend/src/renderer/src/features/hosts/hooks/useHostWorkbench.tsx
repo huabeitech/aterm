@@ -254,14 +254,12 @@ export function useHostWorkbench(
     onSelectHost: editor.selectHost,
     onCreateHost: editor.startCreate,
     onEditHost: editor.startEditHost,
-    onRenameHost: editor.renameHost,
     onOpenHost: (id: string) => {
       setSelectedID(id)
       setSelectedHostIDs([id])
       revealInspector()
     },
     onConnectHost: connectHost,
-    onOpenFiles: openFiles,
     onDeleteHosts: editor.confirmDeleteHosts,
     onCopySSHCommand: copySSHCommand,
     onBatchAddHosts: editor.openBatchAdd,

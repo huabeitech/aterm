@@ -5,7 +5,7 @@ import type { ConfirmationService } from '@/components/ui/confirm-provider'
 import { domain } from '../../../api/types'
 import type { BusyAction, EditorMode, FormState, ViewID } from '../../../components/common/types'
 import { updateHostSelection } from '../../../components/hosts/selectionState'
-import { formFromHost, formToInput, hostToInput, validateForm } from '../model/hostModel'
+import { formFromHost, formToInput, validateForm } from '../model/hostModel'
 
 const emptyForm: FormState = {
   directoryID: '',
@@ -243,24 +243,6 @@ export function useHostEditorActions(options: HostEditorActionsOptions) {
     })
   }
 
-  async function renameHost(id: string, name: string): Promise<string | null> {
-    const host = options.hosts.find((item) => item.id === id)
-    if (!host) return t('hosts:thisHostNoLongerExists')
-    const errors = validateForm({ ...formFromHost(host), name })
-    if (errors.name) return errors.name
-    options.setBusyAction('save')
-    try {
-      await options.updateHost(id, { ...hostToInput(host), name })
-      await options.refreshAll(id)
-      options.reportSuccess(t('hosts:hostUpdated'))
-      return null
-    } catch (error) {
-      return readableHostError(error).text
-    } finally {
-      options.setBusyAction(null)
-    }
-  }
-
   return {
     editorMode,
     setEditorMode,
@@ -284,7 +266,6 @@ export function useHostEditorActions(options: HostEditorActionsOptions) {
     confirmDeleteSelectedHost,
     confirmDeleteHost,
     confirmDeleteHosts,
-    renameHost,
   }
 }
 
