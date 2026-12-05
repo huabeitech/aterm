@@ -381,13 +381,15 @@ function TerminalTabDetails({
               ) : (
                 <button
                   type="button"
-                  className="group inline-flex max-w-full items-start gap-1 p-0 text-left text-inherit bg-transparent border-0 cursor-copy hover:text-[var(--terminal-accent,#0a84ff)]"
+                  className="group flex w-fit max-w-full items-start gap-1 p-0 text-left text-inherit bg-transparent border-0 cursor-copy hover:text-[var(--terminal-accent,#0a84ff)]"
                   aria-label={t('terminal:copyField', { label })}
                   title={t('terminal:copyField', { label })}
                   onClick={() => copy(label ?? '', value ?? '')}
                 >
                   <span className="min-w-0 wrap-anywhere">{value}</span>
-                  <Copy className="mt-px size-3 shrink-0 opacity-0 group-hover:opacity-100" />
+                  <span className="flex h-lh shrink-0 items-center" aria-hidden="true">
+                    <Copy className="size-3 opacity-0 group-hover:opacity-100" />
+                  </span>
                 </button>
               )}
             </dd>

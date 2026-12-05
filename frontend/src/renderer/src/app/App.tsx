@@ -839,10 +839,8 @@ function Workbench({
             <ConnectionHome
               library={library.home}
               active={isHome}
-              inspector={library.renderHostInspector()}
+              inspector={library.renderHostInspector(() => setShowInspector(false))}
               inspectorOpen={showInspector}
-              onToggleInspector={toggleInspector}
-              toggleInspectorShortcut={settings.toggleInspectorShortcut}
               connectionAvailable={status.connectionFeaturesAvailable}
             />
           </>

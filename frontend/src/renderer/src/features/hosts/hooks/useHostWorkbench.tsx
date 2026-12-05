@@ -2,9 +2,10 @@ import { t } from '../../../../../shared/i18n'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { IconButton, Tip } from '@/components/ui/desktop'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { useAppUI } from '@/components/ui/confirm-provider'
-import { Save, Server } from 'lucide-react'
+import { Save, Server, X } from 'lucide-react'
 import { HostEditorForm } from '../components/HostInspector/HostEditorForm'
 import { useHostRepository } from './useHostRepository'
 import { useDirectoryRepository } from '../../directories/hooks/useDirectoryRepository'
@@ -298,7 +299,18 @@ export function useHostWorkbench(
   }, [inspectorOpen, editorMode, busyAction, editor.saveHost])
   const editorOpen =
     inspectorOpen && (editorMode === 'create' || (editorMode === 'edit' && !!selected))
-  function renderHostInspector() {
+  function renderHostInspector(onClose: () => void) {
+    const closeLabel = t('hosts:hideHostDetails')
+    const closeButton = (
+      <Tip title={closeLabel}>
+        <IconButton
+          className="size-6 min-w-6 shrink-0 text-muted-foreground"
+          aria-label={closeLabel}
+          icon={<X size={16} aria-hidden="true" />}
+          onClick={onClose}
+        />
+      </Tip>
+    )
     const count = homeSelectedIDs.length
     const host = hosts.find((item) => item.id === selectedInspectorHostID)
     if (!host) {
@@ -308,7 +320,8 @@ export function useHostWorkbench(
           ? t('hosts:thisHostNoLongerExists')
           : t('hosts:noHostSelected')
       return (
-        <div className="flex h-full flex-col items-center justify-center gap-2 px-5 py-4 text-center">
+        <div className="relative flex h-full flex-col items-center justify-center gap-2 px-5 py-4 text-center">
+          <div className="absolute top-3 right-3">{closeButton}</div>
           <Server aria-hidden="true" size={30} strokeWidth={1.5} className="mb-1 text-muted-foreground" />
           <h2 className="text-sm font-semibold text-foreground">{title}</h2>
           <p className="max-w-56 text-xs leading-relaxed text-muted-foreground">
@@ -321,6 +334,7 @@ export function useHostWorkbench(
     return (
       <div key={id} className="h-full min-h-0 min-w-0">
         <HostDetails
+          closeButton={closeButton}
           actions={(identity) => (
             <HostDetailsToolbar
               identity={identity}

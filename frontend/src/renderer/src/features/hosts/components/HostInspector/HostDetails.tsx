@@ -17,12 +17,14 @@ export function HostDetails({
   host,
   directoryPath,
   jumpHostName,
+  closeButton,
   actions,
   onGetHostPassword
 }: {
   host: domain.Host
   directoryPath?: string
   jumpHostName?: string
+  closeButton: ReactNode
   actions: (identity: ReactNode) => ReactNode
   onGetHostPassword: (id: string) => Promise<string | null>
 }) {
@@ -41,9 +43,12 @@ export function HostDetails({
       <div className="shrink-0 border-b border-border/60 px-3 pt-3 pb-3">
         {actions(
           <div className="min-w-0">
-            <h2 className="m-0 truncate text-base leading-tight font-semibold text-[var(--mac-text)]" title={host.name}>
-              {host.name}
-            </h2>
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              <h2 className="m-0 truncate text-base leading-tight font-semibold text-[var(--mac-text)]" title={host.name}>
+                {host.name}
+              </h2>
+              {closeButton}
+            </div>
             <div className="mt-1 flex min-w-0 font-mono text-sm text-[var(--mac-secondary-text)]">
               <CopyableDetailValue
                 alwaysShowCopy
@@ -287,11 +292,11 @@ function PasswordDetailValue({
   }
 
   return (
-    <span className="inline-flex max-w-full items-center gap-1">
+    <span className="flex w-fit max-w-full items-start gap-1">
       <span className="min-w-0 wrap-anywhere">
         {visible && password ? password : '••••••••'}
       </span>
-      <span className="inline-flex gap-0.5">
+      <span className="flex h-lh shrink-0 items-center gap-0.5">
         <IconButton
           className="size-5 shrink-0 text-muted-foreground hover:text-foreground"
           icon={visible ? <EyeOff className="size-[1em]" /> : <Eye className="size-[1em]" />}
@@ -335,24 +340,26 @@ function CopyableDetailValue({
     toast.add({ title: t('hosts:copied'), type: 'success' })
   }
   return (
-    <span className="inline-flex max-w-full items-center gap-1">
+    <span className="flex w-fit max-w-full items-start gap-1">
       <span className="min-w-0 select-text wrap-anywhere" title={value}>
         {value}
       </span>
-      <IconButton
-        className={`size-5 shrink-0 text-muted-foreground hover:text-foreground ${alwaysShowCopy ? '' : 'opacity-0 group-hover/detail-row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'}`}
-        icon={<Copy className="size-[1em]" />}
-        title={copyLabel}
-        aria-label={copyLabel}
-        onClick={copy}
-      />
+      <span className="flex h-lh shrink-0 items-center">
+        <IconButton
+          className={`size-5 shrink-0 text-muted-foreground hover:text-foreground ${alwaysShowCopy ? '' : 'opacity-0 group-hover/detail-row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'}`}
+          icon={<Copy className="size-[1em]" />}
+          title={copyLabel}
+          aria-label={copyLabel}
+          onClick={copy}
+        />
+      </span>
     </span>
   )
 }
 
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="group/detail-row grid min-w-0 grid-cols-[min(8rem,42%)_minmax(0,1fr)] items-baseline gap-x-4 py-1 text-[length:var(--app-text-13)]">
+    <div className="group/detail-row grid min-w-0 grid-cols-[min(8rem,42%)_minmax(0,1fr)] items-start gap-x-4 py-1 text-[length:var(--app-text-13)]">
       <dt className="min-w-0 wrap-anywhere text-muted-foreground">{label}</dt>
       <dd className="m-0 min-w-0 select-text wrap-anywhere text-foreground">
         {children}

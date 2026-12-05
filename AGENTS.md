@@ -6,3 +6,4 @@
 2. Use React for frontend development.
 3. Keep UI styling consistent with native macOS system interfaces.
 4. This product targets production users; prioritize clarity, standard macOS layout conventions, and established React interaction patterns over custom visual effects.
+5. aTerm is a desktop app. Perform functional and UI acceptance testing in the running aTerm desktop app on the target platform. Do not use external browsers such as Chrome or Ego Browser, including headless browsers and browser-based development previews, for desktop app acceptance testing. If the desktop app cannot be run or inspected, report which acceptance checks remain unverified.

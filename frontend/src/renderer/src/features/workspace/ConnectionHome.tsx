@@ -1,18 +1,17 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
   ArrowDown, ArrowUp, ClipboardList, Copy, Ellipsis, Eye, Folder, FolderInput,
-  PanelRight, Pencil, Server, Trash2, Zap
+  Pencil, Server, Trash2, Zap
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { t } from '../../../../shared/i18n'
 import { ActionMenu, BusyIndicator, type MenuAction } from '@/components/ui/workbench-controls'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { IconButton, SearchSelect, Tip } from '@/components/ui/desktop'
+import { SearchSelect } from '@/components/ui/desktop'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { domain } from '../../api/types'
 import { getHostDragIDs } from '../../components/hosts/selectionState'
-import { formatCommandPaletteShortcut } from '../../components/common/commandPaletteShortcut'
 import { SidebarLayout } from '../../components/layout/SidebarLayout'
 import { ConnectionTree } from '../../components/sidebar/ConnectionTree'
 import { DirectoryEditorDialog } from '../../components/sidebar/DirectoryEditorDialog'
@@ -30,23 +29,18 @@ export function ConnectionHome({
   active,
   connectionAvailable,
   inspector,
-  inspectorOpen,
-  onToggleInspector,
-  toggleInspectorShortcut
+  inspectorOpen
 }: {
   library: Library
   active: boolean
   connectionAvailable: boolean
   inspector: ReactNode
   inspectorOpen: boolean
-  onToggleInspector: () => void
-  toggleInspectorShortcut: string
 }) {
   useTranslation()
   const { preferredWidth, commitWidth } = useSidebarWidth('aterm.home.directories.width')
   const { preferredWidth: inspectorWidth, commitWidth: commitInspectorWidth } =
     useSidebarWidth('aterm.hostInspector.width', 320)
-  const inspectorLabel = t(inspectorOpen ? 'hosts:hideHostDetails' : 'hosts:showHostDetails')
   return (
     <section
       id="connection-home"
@@ -79,17 +73,6 @@ export function ConnectionHome({
             library={library}
             active={active}
             connectionAvailable={connectionAvailable}
-            inspectorToggle={
-              <Tip title={`${inspectorLabel} (${formatCommandPaletteShortcut(toggleInspectorShortcut)})`}>
-                <IconButton
-                  aria-label={inspectorLabel}
-                  aria-expanded={inspectorOpen}
-                  aria-controls="host-inspector-sidebar"
-                  icon={<PanelRight size={16} aria-hidden="true" />}
-                  onClick={onToggleInspector}
-                />
-              </Tip>
-            }
           />
         </SidebarLayout>
       </SidebarLayout>
@@ -108,13 +91,11 @@ function connectionAddress({ hostName, user, port }: domain.Host) {
 function ConnectionList({
   library,
   active,
-  connectionAvailable,
-  inspectorToggle
+  connectionAvailable
 }: {
   library: Library
   active: boolean
   connectionAvailable: boolean
-  inspectorToggle: ReactNode
 }) {
   const { i18n } = useTranslation()
   const [move, setMove] = useState<{ ids: string[]; directoryID: string } | null>(null)
@@ -228,7 +209,6 @@ function ConnectionList({
           onAddHost={() => library.onCreateHost()}
           onAddMenuClick={library.onBatchAddHosts}
         />
-        {inspectorToggle}
       </header>
       <ScrollArea className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
         <table className="connection-home-table w-full table-fixed border-separate border-spacing-0 text-left text-[length:var(--app-text-13)]" role="grid" aria-multiselectable="true" aria-label={t('hosts:connections')}>
