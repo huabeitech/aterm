@@ -12,8 +12,9 @@ export function workspaceKeyCommand(event: Key, mode: InputMode, preferences: Pr
   const modifier = platform === 'darwin' ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
   if (mode === 'editable' && modifier && !event.altKey &&
     (event.shiftKey ? ['z', 'v'] : ['a', 'c', 'x', 'v', 'z', ...(platform === 'darwin' ? [] : ['y'])]).includes(key)) return
+  if (!editor && modifier && !event.altKey && !event.shiftKey && key === '1') return 'tab-1'
   return getCommandDefinitions(preferences, platform).find(command => {
-    if (editor ? command.id !== 'find' && command.id !== 'close-tab' : mode === 'editable' && !globalCommands.has(command.id as Command)) return false
+    if (editor ? command.id !== 'find' && command.id !== 'close-tab' : mode === 'editable' && !globalCommands.has(command.id as Command) && !command.id.startsWith('tab-')) return false
     const parts = command.shortcut.split('+')
     return parts.at(-1) === key && event.metaKey === parts.includes('meta') &&
       event.ctrlKey === parts.includes('ctrl') && event.shiftKey === parts.includes('shift') && event.altKey === parts.includes('alt')

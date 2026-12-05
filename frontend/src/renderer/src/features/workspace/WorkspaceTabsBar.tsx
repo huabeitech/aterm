@@ -15,6 +15,7 @@ import {
   Copy,
   Crosshair,
   FolderOpen,
+  House,
   Plus,
   Search,
   Server,
@@ -87,6 +88,18 @@ export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
       >
         {props.tabs.map((workspaceTab) => {
           const tab = workspaceTab.id
+          if (tab === 'home') {
+            return (
+              <WorkspaceTab
+                key={tab}
+                tab={tab}
+                label={t('native:connectionHome')}
+                icon={<House size={14} aria-hidden="true" />}
+                active={props.activeTab === tab}
+                onActivate={() => props.onActivateTab(tab)}
+              />
+            )
+          }
           if (tab.startsWith('plugin:')) {
             const [, pluginID, viewID] = tab.split(':')
             const plugin = plugins.find((p) => p.manifest.id === pluginID)

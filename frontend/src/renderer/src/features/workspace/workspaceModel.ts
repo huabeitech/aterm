@@ -1,9 +1,9 @@
 export type WorkspaceTabID = 'home' | `plugin:${string}:${string}` | 'settings' | `files:${string}` | `terminal:${string}`
-export type WorkspaceTabKind = 'plugin' | 'settings' | 'files' | 'terminal'
+export type WorkspaceTabKind = 'home' | 'plugin' | 'settings' | 'files' | 'terminal'
 export type WorkspaceTabDropPosition = 'before' | 'after'
 
 export type WorkspaceTab = {
-  id: Exclude<WorkspaceTabID, 'home'>
+  id: WorkspaceTabID
   kind: WorkspaceTabKind
   closable: boolean
   hostID?: string
@@ -25,7 +25,8 @@ export function openHostWorkspaceTab(
   return { tab, tabs: [...tabs, tab] }
 }
 
-export function createWorkspaceTab(id: Exclude<WorkspaceTabID, 'home'>): WorkspaceTab {
+export function createWorkspaceTab(id: WorkspaceTabID): WorkspaceTab {
+  if (id === 'home') return { id, kind: 'home', closable: false }
   if (id.startsWith('plugin:')) return { id, kind: 'plugin', closable: true }
   if (id === 'settings') return { id, kind: 'settings', closable: true }
   return { id, kind: id.startsWith('files:') ? 'files' : 'terminal', closable: true }
@@ -47,7 +48,7 @@ export function addWorkspaceTab(tabs: WorkspaceTab[], tab: WorkspaceTab): Worksp
 
 export function removeWorkspaceTabs(tabs: WorkspaceTab[], ids: WorkspaceTabID[]): WorkspaceTab[] {
   const removed = new Set(ids)
-  return tabs.filter((tab) => !removed.has(tab.id))
+  return tabs.filter((tab) => !tab.closable || !removed.has(tab.id))
 }
 
 export function nextWorkspaceTabAfterClose(
@@ -74,7 +75,7 @@ export function reorderWorkspaceTabs(
   target: WorkspaceTabID,
   insertAfter: boolean
 ): WorkspaceTab[] {
-  if (source === target) return tabs
+  if (source === 'home' || target === 'home' || source === target) return tabs
   const sourceIndex = tabs.findIndex((tab) => tab.id === source)
   const targetIndex = tabs.findIndex((tab) => tab.id === target)
   if (sourceIndex < 0 || targetIndex < 0) return tabs

@@ -9,22 +9,27 @@ import {
   reorderWorkspaceTabs,
   adjacentWorkspaceTab
 } from '../src/renderer/src/features/workspace/workspaceModel'
-test('Workspace tabs contain working sessions and settings, with home as the empty fallback', () => {
-  const settings = createWorkspaceTab('settings'),
-    terminal = createWorkspaceTab('terminal:a')
-  const tabs = addWorkspaceTab([settings], settings)
-  assert.equal(tabs.length, 1)
-  const multiple = [...tabs, terminal]
+test('Home stays first and remains available after all other tabs close', () => {
+  const home = createWorkspaceTab('home')
+  const settings = createWorkspaceTab('settings')
+  const terminal = createWorkspaceTab('terminal:a')
+  const multiple = addWorkspaceTab(addWorkspaceTab([home], settings), terminal)
+  assert.deepEqual(multiple.map((tab) => tab.id), ['home', 'settings', 'terminal:a'])
+  assert.equal(home.closable, false)
+  assert.equal(reorderWorkspaceTabs(multiple, 'home', 'settings', true), multiple)
+  assert.equal(reorderWorkspaceTabs(multiple, 'terminal:a', 'home', false), multiple)
+  assert.deepEqual(removeWorkspaceTabs(multiple, multiple.map((tab) => tab.id)), [home])
   assert.deepEqual(
     reorderWorkspaceTabs(multiple, 'terminal:a', 'settings', false).map((t) => t.id),
-    ['terminal:a', 'settings']
+    ['home', 'terminal:a', 'settings']
   )
-  assert.equal(adjacentWorkspaceTab(multiple, 'settings', -1), 'terminal:a')
+  assert.equal(adjacentWorkspaceTab(multiple, 'settings', -1), 'home')
+  assert.equal(adjacentWorkspaceTab(multiple, 'terminal:a', 1), 'home')
   assert.equal(
     nextWorkspaceTabAfterClose(multiple, 'settings', ['terminal:a'], ['settings']),
     'terminal:a'
   )
-  assert.equal(nextWorkspaceTabAfterClose([terminal], 'terminal:a', [], ['terminal:a']), 'home')
+  assert.equal(nextWorkspaceTabAfterClose([home, terminal], 'terminal:a', [], ['terminal:a']), 'home')
 })
 
 test('explicit host sessions append independent workspaces', () => {

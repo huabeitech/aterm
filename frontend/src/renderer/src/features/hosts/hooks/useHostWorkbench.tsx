@@ -55,7 +55,7 @@ const emptyForm: FormState = {
 export function useHostWorkbench(
   connectHost: (id: string) => void,
   openFiles: (id: string) => void,
-  revealInspector: (id: string) => void,
+  revealInspector: () => void,
   renderPluginActions: (id: string, disabled: boolean) => import("react").ReactNode
 ) {
   const { modal, message, notification } = useAppUI()
@@ -258,7 +258,7 @@ export function useHostWorkbench(
     onOpenHost: (id: string) => {
       setSelectedID(id)
       setSelectedHostIDs([id])
-      revealInspector(id)
+      revealInspector()
     },
     onConnectHost: connectHost,
     onOpenFiles: openFiles,
@@ -308,10 +308,9 @@ export function useHostWorkbench(
   }, [inspectorOpen, editorMode, busyAction, editor.saveHost])
   const editorOpen =
     inspectorOpen && (editorMode === 'create' || (editorMode === 'edit' && !!selected))
-  function renderHostInspector(activeHostID?: string) {
-    const count = activeHostID ? 1 : homeSelectedIDs.length
-    const hostID = activeHostID ?? selectedInspectorHostID
-    const host = hosts.find((item) => item.id === hostID)
+  function renderHostInspector() {
+    const count = homeSelectedIDs.length
+    const host = hosts.find((item) => item.id === selectedInspectorHostID)
     if (!host) {
       const title = count > 1
         ? t('hosts:hostsSelected', { count })
@@ -453,7 +452,6 @@ export function useHostWorkbench(
     },
     overlays,
     busy: !!busyAction,
-    selectedInspectorHostID,
     renderHostInspector
   }
 }

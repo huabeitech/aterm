@@ -35,7 +35,6 @@ import {
 import { WorkspaceTabsBar } from '../features/workspace/WorkspaceTabsBar'
 import { ConnectionHome } from '../features/workspace/ConnectionHome'
 import { WorkspaceApplicationMenu } from '../features/workspace/WorkspaceApplicationMenu'
-import { useSidebarWidth } from '../features/workspace/useSidebarWidth'
 import { useWorkspaceTabs } from '../features/workspace/useWorkspaceTabs'
 import { useHostWorkbench } from '../features/hosts/hooks/useHostWorkbench'
 
@@ -142,19 +141,9 @@ function Workbench({
   const cycleConnectionView = useRef<(() => void) | null>(null)
   const openingHostSessions = useRef(new Set<string>())
   const [pendingHostTabs, setPendingHostTabs] = useState<ReadonlySet<string>>(new Set())
-  const { preferredWidth: inspectorWidth, commitWidth: commitInspectorWidth } =
-    useSidebarWidth('aterm.hostInspector.width', 320)
   const [showInspector, setShowInspector] = useState(false)
-  const [inspectedHost, setInspectedHost] = useState<{
-    tabID: typeof tabs.activeWorkspaceTab
-    hostID: string
-  } | null>(null)
-  const inspectedHostID =
-    inspectedHost?.tabID === tabs.activeWorkspaceTab ? inspectedHost.hostID : undefined
-  if (inspectedHost && !inspectedHostID) setInspectedHost(null)
+  const isHome = tabs.activeWorkspaceTab === 'home'
   function toggleInspector() {
-    // Keep the displayed host in place while the drawer slides out.
-    if (!showInspector) setInspectedHost(null)
     setShowInspector((visible) => !visible)
   }
   const closingConnections = useRef(new Set<string>())
@@ -177,10 +166,7 @@ function Workbench({
   const library = useHostWorkbench(
     (id) => void connectHost(id),
     (id) => void openFiles(id),
-    (id) => {
-      if (activeHostID) setInspectedHost({ tabID: tabs.activeWorkspaceTab, hostID: id })
-      setShowInspector(true)
-    },
+    () => setShowInspector(true),
     (id, disabled) => <PluginActions location="host.details" hostID={id} onOpen={openPlugin} disabled={disabled} />,
   )
   const files = useFilesWorkbench(
@@ -253,26 +239,6 @@ function Workbench({
   const activeConnectionID = tabs.activeWorkspaceTab.startsWith('terminal:')
     ? tabs.activeWorkspaceTab.slice(9)
     : null
-  const activeHostID =
-    tabs.workspaceTabs.find((tab) => tab.id === tabs.activeWorkspaceTab)?.hostID ??
-    terminal.tabSessions.find((session) => session.id === activeConnectionID)?.hostID
-  const inspectorHostID = inspectedHostID ?? activeHostID
-  const displayedHostID = showInspector
-    ? inspectorHostID ?? library.selectedInspectorHostID
-    : undefined
-  const previousInspector = useRef({ workspaceTabs: tabs.workspaceTabs, displayedHostID })
-  useLayoutEffect(() => {
-    const previous = previousInspector.current
-    previousInspector.current = { workspaceTabs: tabs.workspaceTabs, displayedHostID }
-    if (!previous.displayedHostID || previous.workspaceTabs === tabs.workspaceTabs) return
-
-    // Closing a tab can change the active host, so compare against the host shown before removal.
-    const remainingTabIDs = new Set(tabs.workspaceTabs.map((tab) => tab.id))
-    const closedDisplayedHostTab = previous.workspaceTabs.some(
-      (tab) => tab.hostID === previous.displayedHostID && !remainingTabIDs.has(tab.id),
-    )
-    if (closedDisplayedHostTab) setShowInspector(false)
-  }, [tabs.workspaceTabs, displayedHostID])
   const isFiles = !!activeConnectionID && connectionViews[activeConnectionID] === 'files'
   const isConnectionPlugin =
     !!activeConnectionID && connectionViews[activeConnectionID]?.startsWith('plugin:')
@@ -430,7 +396,7 @@ function Workbench({
         break
       }
       case 'toggle-inspector':
-        if (!isSettings) toggleInspector()
+        if (isHome) toggleInspector()
         break
       case 'toggle-sidebar':
       case 'hosts':
@@ -589,10 +555,11 @@ function Workbench({
         if (id === 'split-vertical' || id === 'split-horizontal') return isTerminal
         if (id === 'close-tab') return tabs.activeWorkspaceTab !== 'home'
         if (id === 'previous-tab' || id === 'next-tab') return tabs.workspaceTabs.length > 1
-        if (id === 'move-left') return activeIndex > 0
+        if (id === 'move-left') return activeIndex > 1
         if (id === 'move-right')
-          return activeIndex >= 0 && activeIndex < tabs.workspaceTabs.length - 1
-        if (id === 'find' || id === 'toggle-inspector') return !isSettings
+          return activeIndex > 0 && activeIndex < tabs.workspaceTabs.length - 1
+        if (id === 'find') return !isSettings
+        if (id === 'toggle-inspector') return isHome
         return true
       })
       .map(({ id, label, englishLabel, shortcut }) => ({
@@ -633,15 +600,17 @@ function Workbench({
   }
   const paletteTabs: PaletteCommand[] = tabs.workspaceTabs.map((tab) => ({
     id: tab.id,
-    label: tab.id.startsWith('plugin:')
-      ? nativeTabTitle(tab.id)
-      : tab.id === 'settings'
-        ? t('common:settings')
-        : tab.kind === 'files'
-          ? `${files.sessions.find((session) => session.hostID === tab.hostID)?.title ?? t('common:files')} · SFTP`
-          : (library.hosts.find((host) => host.id === tab.hostID)?.name ??
-            terminal.tabSessions.find((session) => `terminal:${session.id}` === tab.id)?.title ??
-            t('common:terminal')),
+    label: tab.id === 'home'
+      ? t('native:connectionHome')
+      : tab.id.startsWith('plugin:')
+        ? nativeTabTitle(tab.id)
+        : tab.id === 'settings'
+          ? t('common:settings')
+          : tab.kind === 'files'
+            ? `${files.sessions.find((session) => session.hostID === tab.hostID)?.title ?? t('common:files')} · SFTP`
+            : (library.hosts.find((host) => host.id === tab.hostID)?.name ??
+              terminal.tabSessions.find((session) => `terminal:${session.id}` === tab.id)?.title ??
+              t('common:terminal')),
     run: () => {
       if (tab.id === 'settings') openSettings()
       else tabs.setActiveWorkspaceTab(tab.id)
@@ -747,8 +716,6 @@ function Workbench({
       <AppShell
         platform={bootstrap.info.platform}
         style={{}}
-        onOpenHome={activateHosts}
-        homeShortcut={settings.toggleSidebarShortcut}
         mode={
           isSettings
             ? 'settings'
@@ -758,12 +725,6 @@ function Workbench({
                 ? 'terminal'
                 : 'home'
         }
-        inspector={library.renderHostInspector(inspectorHostID)}
-        inspectorWidth={inspectorWidth}
-        toggleInspectorShortcut={settings.toggleInspectorShortcut}
-        inspectorOpen={showInspector}
-        onToggleInspector={toggleInspector}
-        onInspectorWidthCommit={commitInspectorWidth}
         header={
           <WorkspaceTabsBar
             tabs={tabs.workspaceTabs}
@@ -877,7 +838,11 @@ function Workbench({
             )}
             <ConnectionHome
               library={library.home}
-              active={tabs.activeWorkspaceTab === 'home'}
+              active={isHome}
+              inspector={library.renderHostInspector()}
+              inspectorOpen={showInspector}
+              onToggleInspector={toggleInspector}
+              toggleInspectorShortcut={settings.toggleInspectorShortcut}
               connectionAvailable={status.connectionFeaturesAvailable}
             />
           </>

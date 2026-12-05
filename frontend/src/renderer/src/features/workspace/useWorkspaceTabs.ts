@@ -23,7 +23,7 @@ import {
 
 export function useWorkspaceTabs() {
   const [activeWorkspaceTab, setActiveWorkspaceTabState] = useState<WorkspaceTabID>('home')
-  const [workspaceTabs, setWorkspaceTabs] = useState<WorkspaceTab[]>([])
+  const [workspaceTabs, setWorkspaceTabs] = useState<WorkspaceTab[]>(() => [createWorkspaceTab('home')])
   const [draggingWorkspaceTabID, setDraggingWorkspaceTabID] = useState<WorkspaceTabID | null>(null)
   const [workspaceTabDropTarget, setWorkspaceTabDropTarget] = useState<{
     id: WorkspaceTabID
@@ -93,7 +93,7 @@ export function useWorkspaceTabs() {
   function removeTabs(tabs: WorkspaceTabID[]) {
     const current = workspaceTabsStateRef.current
     const next = removeWorkspaceTabs(current, tabs)
-    const removed = new Set(tabs)
+    const removed = new Set<WorkspaceTabID>(tabs.filter((id) => id !== 'home'))
     setTabs(next)
     tabHistoryRef.current = tabHistoryRef.current.filter((tab) => !removed.has(tab))
     if (!removed.has(activeWorkspaceTabRef.current)) return

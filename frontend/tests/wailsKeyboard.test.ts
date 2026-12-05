@@ -9,6 +9,7 @@ test('terminal and normal modes route numbered tabs and configurable commands', 
  for (const mode of ['normal','terminal'] as const) {
   assert.equal(workspaceKeyCommand(key('B',{shiftKey:true}),mode,preferences,'darwin'),'toggle-inspector');
   assert.equal(workspaceKeyCommand(key('9'),mode,preferences,'darwin'),'tab-9');
+  assert.equal(workspaceKeyCommand(key('1'),mode,preferences,'darwin'),'tab-1');
   assert.equal(workspaceKeyCommand(key('t'),mode,preferences,'darwin'),'new-terminal');
   assert.equal(workspaceKeyCommand(key('E',{shiftKey:true}),mode,preferences,'darwin'),'next-connection-view');
   assert.equal(workspaceKeyCommand(key('t',{altKey:true}),mode,preferences,'darwin'),undefined);
@@ -16,6 +17,8 @@ test('terminal and normal modes route numbered tabs and configurable commands', 
 });
 test('editable fields retain native edits and only permit global workspace commands', () => {
  assert.equal(workspaceKeyCommand(key('p'),'editable',preferences,'darwin'),'search');
+ assert.equal(workspaceKeyCommand(key('1'),'editable',{...preferences,commandPaletteShortcut:'meta+1'},'darwin'),'tab-1');
+ assert.equal(workspaceKeyCommand(key('2'),'editable',preferences,'darwin'),'tab-2');
  assert.equal(workspaceKeyCommand(key('E',{shiftKey:true}),'editable',preferences,'darwin'),'next-connection-view');
  assert.equal(workspaceKeyCommand(key('t'),'editable',preferences,'darwin'),undefined);
  assert.equal(workspaceKeyCommand(key('c'),'editable',{...preferences,commandPaletteShortcut:'meta+c'},'darwin'),undefined);
@@ -24,6 +27,8 @@ test('editable fields retain native edits and only permit global workspace comma
 });
 test('recording, composition and editor ownership constrain command routing', () => {
  assert.equal(workspaceKeyCommand(key('t'),'recorder',preferences,'darwin'),undefined);
+ assert.equal(workspaceKeyCommand(key('1'),'recorder',preferences,'darwin'),undefined);
+ assert.equal(workspaceKeyCommand(key('1'),'editable',preferences,'darwin',true),undefined);
  assert.equal(workspaceKeyCommand(key('t',{isComposing:true}),'terminal',preferences,'darwin'),undefined);
  assert.equal(workspaceKeyCommand(key('Process'),'terminal',preferences,'darwin'),undefined);
  assert.equal(workspaceKeyCommand(key('t'),'editable',preferences,'darwin',true),undefined);
