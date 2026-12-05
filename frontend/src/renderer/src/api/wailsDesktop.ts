@@ -23,6 +23,7 @@ const keyboard = createWailsKeyboard(
     void invokeRequest(channels.window, 'close').catch(console.error)
   },
 )
+export const tabShortcutHints = keyboard.tabShortcutHints
 async function invokeRequest(channel: string, ...args: unknown[]): Promise<any> {
   // Register before invoking Go: live events may arrive before its snapshot
   // response. A close invalidates this ticket so a late response cannot revive it.

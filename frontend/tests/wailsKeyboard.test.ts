@@ -35,3 +35,15 @@ test('recording, composition and editor ownership constrain command routing', ()
  assert.equal(workspaceKeyCommand(key('w'),'editable',preferences,'darwin',true),'close-tab');
  assert.equal(workspaceKeyCommand(key('f'),'editable',preferences,'darwin',true),'find');
 });
+
+test('macOS terminal tab shortcuts remain available during input method composition', () => {
+ assert.equal(workspaceKeyCommand(key('3',{isComposing:true}),'terminal',preferences,'darwin'),'tab-3');
+ assert.equal(workspaceKeyCommand(key('ArrowLeft',{isComposing:true}),'terminal',preferences,'darwin'),'previous-tab');
+ assert.equal(workspaceKeyCommand(key('ArrowRight',{isComposing:true,shiftKey:true}),'terminal',preferences,'darwin'),'move-right');
+ assert.equal(workspaceKeyCommand(key('Process',{code:'Digit1'}),'terminal',preferences,'darwin'),'tab-1');
+ assert.equal(workspaceKeyCommand(key('Process',{code:'ArrowRight'}),'terminal',preferences,'darwin'),'next-tab');
+ assert.equal(workspaceKeyCommand(key('Process',{code:'Digit3',metaKey:false}),'terminal',preferences,'darwin'),undefined);
+ assert.equal(workspaceKeyCommand(key('3',{isComposing:true}),'editable',preferences,'darwin'),undefined);
+ assert.equal(workspaceKeyCommand(key('3',{isComposing:true}),'recorder',preferences,'darwin'),undefined);
+ assert.equal(workspaceKeyCommand(key('3',{isComposing:true}),'terminal',{...preferences,commandPaletteShortcut:'meta+3'},'darwin'),undefined);
+});

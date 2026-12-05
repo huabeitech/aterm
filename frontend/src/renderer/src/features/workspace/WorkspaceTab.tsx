@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { domain } from '../../api/types'
 import type { TerminalSession } from '../../components/terminal/types'
+import { formatCommandPaletteShortcut } from '../../components/common/commandPaletteShortcut'
 import type { WorkspaceTabDropPosition, WorkspaceTabID } from './workspaceModel'
 
 type DragProps = {
@@ -41,6 +42,7 @@ type WorkspaceTabProps = DragProps & {
   label: string
   icon: ReactNode
   number?: number
+  shortcutNumber?: number
   tooltip?: ReactNode
   actions?: MenuAction[]
   onRename?: () => void
@@ -58,6 +60,7 @@ export function WorkspaceTab({
   label,
   icon,
   number,
+  shortcutNumber,
   tooltip,
   actions = [],
   onRename,
@@ -177,6 +180,7 @@ export function WorkspaceTab({
       >
         <X size={13} />
       </button>
+      {shortcutNumber !== undefined && <WorkspaceTabShortcut number={shortcutNumber} />}
     </div>
   )
   return (
@@ -189,6 +193,14 @@ export function WorkspaceTab({
         content
       )}
     </ActionMenu>
+  )
+}
+
+export function WorkspaceTabShortcut({ number }: { number: number }) {
+  return (
+    <span className="workspace-tab-shortcut" aria-hidden="true">
+      {formatCommandPaletteShortcut(`meta+${number}`)}
+    </span>
   )
 }
 

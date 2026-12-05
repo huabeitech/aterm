@@ -727,6 +727,7 @@ function Workbench({
         }
         header={
           <WorkspaceTabsBar
+            platform={bootstrap.info.platform}
             tabs={tabs.workspaceTabs}
             activeTab={tabs.activeWorkspaceTab}
             hosts={library.hosts}

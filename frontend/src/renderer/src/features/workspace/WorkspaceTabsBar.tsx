@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { Tip } from '@/components/ui/desktop'
 import { ActionButton, HoverDetailsGroup, type MenuAction } from '@/components/ui/workbench-controls'
 import { useAppUI } from '@/components/ui/confirm-provider'
-import type { DragEvent, ReactNode, RefObject, WheelEvent } from 'react'
+import { useSyncExternalStore, type DragEvent, type ReactNode, type RefObject, type WheelEvent } from 'react'
 
 import {
   ChevronLeft,
@@ -22,11 +22,11 @@ import {
   Settings,
   Terminal,
 } from 'lucide-react'
-import { desktop } from '../../api/app'
+import { desktop, tabShortcutHints } from '../../api/app'
 import { domain } from '../../api/types'
 import type { TerminalSession } from '../../components/terminal/types'
 import { formatCommandPaletteShortcut } from '../../components/common/commandPaletteShortcut'
-import { WorkspaceTab } from './WorkspaceTab'
+import { WorkspaceTab, WorkspaceTabShortcut } from './WorkspaceTab'
 import type {
   WorkspaceTab as WorkspaceTabModel,
   WorkspaceTabDropPosition,
@@ -34,6 +34,7 @@ import type {
 } from './workspaceModel'
 
 interface WorkspaceTabsBarProps {
+  platform: string
   tabs: WorkspaceTabModel[]
   activeTab: WorkspaceTabID
   hosts: domain.Host[]
@@ -77,26 +78,31 @@ interface WorkspaceTabsBarProps {
 export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
   const { i18n } = useTranslation()
   const plugins = usePluginCatalog()
+  const shortcutHints = useSyncExternalStore(tabShortcutHints.subscribe, tabShortcutHints.getSnapshot)
   return (
     <HoverDetailsGroup>
       <button
         id="connection-home-button"
         type="button"
         className={cn(
-          'mr-1.5 inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-1.5',
+          'workspace-home-tab relative mr-1.5 inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-md py-0',
           'border border-[var(--workspace-tab-hover-border)] bg-[color-mix(in_srgb,var(--workspace-tab-hover-background)_55%,transparent)]',
           'text-[var(--mac-text)] [font:var(--app-text-12)/var(--app-text-16)_var(--font-family-sans)]',
           'hover:border-[var(--workspace-tab-active-border)] hover:bg-[var(--workspace-tab-hover-background)]',
           'aria-[current=page]:border-[var(--workspace-tab-active-border)] aria-[current=page]:bg-[var(--workspace-tab-active-background)]',
           'aria-[current=page]:text-[var(--workspace-tab-active-text)] aria-[current=page]:shadow-[var(--workspace-tab-active-shadow)]',
           'focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-[var(--mac-secondary-text)] [-webkit-app-region:no-drag]',
+          props.platform === 'darwin' ? 'px-4' : 'px-4',
         )}
         aria-controls="connection-home"
         aria-current={props.activeTab === 'home' ? 'page' : undefined}
         onClick={() => props.onActivateTab('home')}
       >
-        <House size={14} aria-hidden="true" />
-        {t('native:connectionHome')}
+        <span className="inline-flex h-full items-center gap-1.5 leading-none">
+          <House size={14} aria-hidden="true" />
+          <span>{t('native:connectionHome')}</span>
+        </span>
+        {shortcutHints.includes(1) && <WorkspaceTabShortcut number={1} />}
       </button>
       <div
         className="workspace-tabs flex flex-1 items-center min-w-0 gap-1.5 overflow-x-auto [scrollbar-width:none] select-none [-webkit-app-region:drag] [&::-webkit-scrollbar]:hidden"
@@ -105,9 +111,10 @@ export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
         aria-label={t('terminal:workspaces')}
         onWheel={props.onWheel}
       >
-        {props.tabs.map((workspaceTab) => {
+        {props.tabs.map((workspaceTab, index) => {
           const tab = workspaceTab.id
           if (tab === 'home') return null
+          const shortcutNumber = shortcutHints.includes(index + 1) ? index + 1 : undefined
           if (tab.startsWith('plugin:')) {
             const [, pluginID, viewID] = tab.split(':')
             const plugin = plugins.find((p) => p.manifest.id === pluginID)
@@ -116,6 +123,7 @@ export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
               <WorkspaceTab
                 key={tab}
                 tab={tab}
+                shortcutNumber={shortcutNumber}
                 label={
                   plugin && view
                     ? pluginTitle(plugin, view.title, i18n.resolvedLanguage ?? i18n.language)
@@ -142,6 +150,7 @@ export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
               <WorkspaceTab
                 key={tab}
                 tab={tab}
+                shortcutNumber={shortcutNumber}
                 label={t('terminal:settings')}
                 icon={<Settings size={14} />}
                 active={props.activeTab === tab}
@@ -165,6 +174,7 @@ export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
               <WorkspaceTab
                 key={tab}
                 tab={tab}
+                shortcutNumber={shortcutNumber}
                 label={`${fileSession.title} · SFTP`}
                 icon={<FolderOpen size={14} />}
                 active={props.activeTab === tab}
@@ -189,6 +199,7 @@ export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
             <WorkspaceTab
               key={tab}
               tab={tab}
+              shortcutNumber={shortcutNumber}
               actions={session ? props.terminalActions(session.id) : undefined}
               label={(workspaceTab.hostID && host?.name) || session?.title || t('hosts:hostDetails')}
               number={session?.localNumber}

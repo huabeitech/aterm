@@ -1,5 +1,6 @@
 import { t } from '../i18n'
 import type { Preferences } from './preferences'
+export const workspaceTabNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
 export type Command =
   | 'search'
   | 'command-palette'
@@ -17,7 +18,7 @@ export type Command =
   | 'settings'
   | 'split-vertical'
   | 'split-horizontal'
-  | `tab-${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`
+  | `tab-${(typeof workspaceTabNumbers)[number]}`
 export function getCommandDefinitions(settings: Preferences, platform: string) {
   const mod = platform === 'darwin' ? 'meta' : 'ctrl'
   return [
@@ -89,11 +90,11 @@ export function getCommandDefinitions(settings: Preferences, platform: string) {
       labelKey: 'commands:splitTerminalHorizontally' as const,
       shortcut: settings.splitHorizontalShortcut
     },
-    ...Array.from({ length: 9 }, (_, index) => ({
-      id: `tab-${index + 1}` as Command,
+    ...workspaceTabNumbers.map((index) => ({
+      id: `tab-${index}` as const,
       labelKey: 'commands:workspaceTab' as const,
-      params: { index: index + 1 },
-      shortcut: `${mod}+${index + 1}`
+      params: { index },
+      shortcut: `${mod}+${index}`
     }))
   ]
 }

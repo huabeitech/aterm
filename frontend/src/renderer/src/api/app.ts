@@ -1,4 +1,4 @@
-import './wailsDesktop'
+export { tabShortcutHints } from './wailsDesktop'
 import { readBridgeError } from '../../../shared/errors'
 import { t } from '../../../shared/i18n'
 
