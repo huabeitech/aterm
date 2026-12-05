@@ -34,7 +34,7 @@ import {
 } from '../features/workspace/ConnectionWorkspace'
 import { WorkspaceTabsBar } from '../features/workspace/WorkspaceTabsBar'
 import { ConnectionHome } from '../features/workspace/ConnectionHome'
-import { WorkspaceApplicationMenu } from '../features/workspace/WorkspaceApplicationMenu'
+import { WorkspaceApplicationActions } from '../features/workspace/WorkspaceApplicationActions'
 import { useWorkspaceTabs } from '../features/workspace/useWorkspaceTabs'
 import { useHostWorkbench } from '../features/hosts/hooks/useHostWorkbench'
 
@@ -767,8 +767,8 @@ function Workbench({
             onScroll={tabs.scrollWorkspaceTabs}
             onOpenLocalTerminal={() => void terminal.open({ kind: 'local' })}
             onOpenSearch={() => showSearch()}
-            applicationMenu={
-              <WorkspaceApplicationMenu
+            applicationActions={
+              <WorkspaceApplicationActions
                 platform={bootstrap.info.platform}
                 busy={integration.busy || library.busy}
                 onOpenSettings={openSettings}

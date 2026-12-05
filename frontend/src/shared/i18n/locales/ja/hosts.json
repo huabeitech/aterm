@@ -222,6 +222,7 @@
   "moveIntoFolder": "{{name}} に移動",
   "dragOrganizationHint": "線上で並べ替え、フォルダー上で移動。Esc でキャンセル。",
   "moveToRoot": "ルートに移動",
+  "tunnelSettings": "トンネル設定",
   "moreActions": "その他の操作",
   "resizeDirectories": "ディレクトリパネルの幅を変更",
   "filterCurrentList": "この一覧を絞り込む",

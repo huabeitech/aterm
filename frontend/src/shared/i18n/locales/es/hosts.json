@@ -230,6 +230,7 @@
   "moveIntoFolder": "Mover a {{name}}",
   "dragOrganizationHint": "Suelte en una línea para ordenar o en una carpeta para mover. Esc cancela.",
   "moveToRoot": "Mover a la carpeta raíz",
+  "tunnelSettings": "Configuración de túneles",
   "moreActions": "Más acciones",
   "resizeDirectories": "Cambiar el ancho del panel de directorios",
   "filterCurrentList": "Filtrar esta lista",

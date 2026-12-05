@@ -222,6 +222,7 @@
   "moveIntoFolder": "In {{name}} verschieben",
   "dragOrganizationHint": "Zum Sortieren auf eine Linie, zum Verschieben auf einen Ordner ziehen. Esc bricht ab.",
   "moveToRoot": "In den Stammordner verschieben",
+  "tunnelSettings": "Tunneleinstellungen",
   "moreActions": "Weitere Aktionen",
   "resizeDirectories": "Breite des Verzeichnisbereichs ändern",
   "filterCurrentList": "Diese Liste filtern",

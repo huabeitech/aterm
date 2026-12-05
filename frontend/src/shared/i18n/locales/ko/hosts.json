@@ -222,6 +222,7 @@
   "moveIntoFolder": "{{name}}(으)로 이동",
   "dragOrganizationHint": "선에 놓아 정렬하거나 폴더에 놓아 이동하세요. Esc로 취소합니다.",
   "moveToRoot": "루트 폴더로 이동",
+  "tunnelSettings": "터널 설정",
   "moreActions": "추가 작업",
   "resizeDirectories": "디렉터리 패널 너비 조절",
   "filterCurrentList": "현재 목록 필터링",

@@ -71,7 +71,7 @@ interface WorkspaceTabsBarProps {
   onOpenLocalTerminal: () => void
   localTerminalAvailable: boolean
   onOpenSearch: () => void
-  applicationMenu: ReactNode
+  applicationActions: ReactNode
 }
 
 export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
@@ -279,7 +279,6 @@ export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
         aria-hidden="true"
       />
       <div className="workspace-tab-actions flex items-center gap-2 ml-3 [-webkit-app-region:no-drag]">
-        {props.applicationMenu}
         <Tip
           title={t('terminal:searchShortcut', {
             shortcut: formatCommandPaletteShortcut(props.commandPaletteShortcut),
@@ -296,9 +295,10 @@ export function WorkspaceTabsBar(props: WorkspaceTabsBarProps) {
             aria-label={t('terminal:search')}
             onClick={props.onOpenSearch}
           >
-            <Search size={16} />
+            <Search size={16} aria-hidden="true" />
           </button>
         </Tip>
+        {props.applicationActions}
       </div>
     </HoverDetailsGroup>
   )

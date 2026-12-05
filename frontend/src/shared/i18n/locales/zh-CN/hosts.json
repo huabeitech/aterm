@@ -222,6 +222,7 @@
   "moveIntoFolder": "移入 {{name}}",
   "dragOrganizationHint": "拖到插入线排序，拖到文件夹移入，Esc 取消",
   "moveToRoot": "移到根目录",
+  "tunnelSettings": "隧道设置",
   "moreActions": "更多操作",
   "resizeDirectories": "调整目录面板宽度",
   "filterCurrentList": "筛选当前列表",

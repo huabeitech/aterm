@@ -222,6 +222,7 @@
   "moveIntoFolder": "Move into {{name}}",
   "dragOrganizationHint": "Drop on a line to reorder, or on a folder to move. Esc cancels.",
   "moveToRoot": "Move to root folder",
+  "tunnelSettings": "Tunnel Settings",
   "moreActions": "More actions",
   "resizeDirectories": "Resize directory panel",
   "filterCurrentList": "Filter this list",
