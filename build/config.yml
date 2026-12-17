@@ -7,8 +7,8 @@ info:
   description: "Native SSH client"
   copyright: "Copyright © 2026 Wuhan Huabei Technology Co., Ltd. All rights reserved."
   comments: ""
-  version: "2.5.7"
-  buildNumber: "68"
+  version: "2.5.8"
+  buildNumber: "69"
   macOSMinimumVersion: "12.0"
   macOSGoToolchain: "go1.26.11"
 

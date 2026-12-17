@@ -1,7 +1,7 @@
 {
   "name": "aTerm",
-  "version": "2.5.7",
-  "buildNumber": "68",
+  "version": "2.5.8",
+  "buildNumber": "69",
   "identifier": "pro.huabei.sshconfig",
   "description": "Native SSH client"
 }
