@@ -249,11 +249,16 @@ func (a *App) cliCall(ctx context.Context, path string, in ipc.Request) ipc.Resu
 	if managed && !a.svc.VaultUnlocked() {
 		return ipc.Result{Error: "VAULT_LOCKED"}
 	}
-	lease, revoke := context.WithTimeout(s.leaseRoot, 2*time.Minute)
+	lease, revoke := context.WithCancel(s.leaseRoot)
 	out = ipc.Result{}
 	err = a.sshCommand(ctx, lease, route, in, &out)
-	if err != nil || !managed {
+	if err != nil || !managed || ctx.Err() != nil {
 		revoke()
+	} else {
+		// OpenSSH connects after this request returns. Locking or disabling
+		// the CLI cancels the parent and stops the expiry timer early.
+		expiry := time.AfterFunc(2*time.Minute, revoke)
+		context.AfterFunc(lease, func() { expiry.Stop() })
 	}
 	if err != nil {
 		out.Error = "SSH_FAILED"
