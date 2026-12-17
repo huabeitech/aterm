@@ -69,3 +69,38 @@ func TestAutoUnlockRejectedKeychainWriteKeepsDisabledSetting(t *testing.T) {
 		t.Fatal("failed enable changed persisted opt-out", err)
 	}
 }
+
+func TestLocalSessionUnlockDoesNotEnrollOrChangeAutoUnlock(t *testing.T) {
+	a, _, _ := managedBackupService(t)
+	ctx := context.Background()
+	if _, err := a.SetUpSecureData(ctx, "fixture-password"); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.passwordStore.Delete(VaultUnlockAccount); err != nil {
+		t.Fatal(err)
+	}
+	a.LockSecureData()
+	if a.VaultUnlocked() || a.hostPasswordStore.Active() != nil {
+		t.Fatal("still unlocked")
+	}
+	if err := a.UnlockLocalSession(ctx, "wrong"); err == nil || a.VaultUnlocked() {
+		t.Fatal(err)
+	}
+	if err := a.UnlockLocalSession(ctx, "fixture-password"); err != nil || !a.VaultUnlocked() || a.hostPasswordStore.Active() == nil {
+		t.Fatal(err)
+	}
+	if _, err := a.passwordStore.Get(VaultUnlockAccount); !errors.Is(err, ErrPasswordNotFound) {
+		t.Fatal("unexpected Keychain write", err)
+	}
+	if err := a.SetAutoUnlock(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	a.LockSecureData()
+	if a.VaultUnlocked() {
+		t.Fatal("immediate unlock")
+	}
+	restarted := NewAppService(AppServiceOptions{Store: a.store, PasswordStore: a.passwordStore, LocalVaultPath: a.localVaultPath})
+	if restarted.TryAutoUnlockSecureData(ctx).Status != AutoUnlockUnlocked {
+		t.Fatal("auto unlock lost")
+	}
+}

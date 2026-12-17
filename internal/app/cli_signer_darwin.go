@@ -7,11 +7,12 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
-	"golang.org/x/crypto/ssh"
-	"golang.org/x/crypto/ssh/agent"
 	"net"
 	"os"
 	"path/filepath"
+
+	"golang.org/x/crypto/ssh"
+	"golang.org/x/crypto/ssh/agent"
 )
 
 // The socket exposes one signing identity for the lifetime of the lease.
@@ -23,9 +24,11 @@ func (s leaseSigner) List() ([]*agent.Key, error) {
 	k := s.signer.PublicKey()
 	return []*agent.Key{{Format: k.Type(), Blob: k.Marshal()}}, nil
 }
+
 func (s leaseSigner) Sign(k ssh.PublicKey, b []byte) (*ssh.Signature, error) {
 	return s.SignWithFlags(k, b, 0)
 }
+
 func (s leaseSigner) SignWithFlags(k ssh.PublicKey, b []byte, flags agent.SignatureFlags) (*ssh.Signature, error) {
 	if !bytes.Equal(k.Marshal(), s.signer.PublicKey().Marshal()) {
 		return nil, errUnsupported
@@ -45,12 +48,19 @@ func (s leaseSigner) SignWithFlags(k ssh.PublicKey, b []byte, flags agent.Signat
 	}
 	return nil, errUnsupported
 }
-func (leaseSigner) Add(agent.AddedKey) error       { return errUnsupported }
-func (leaseSigner) Remove(ssh.PublicKey) error     { return errUnsupported }
-func (leaseSigner) RemoveAll() error               { return errUnsupported }
-func (leaseSigner) Lock([]byte) error              { return errUnsupported }
-func (leaseSigner) Unlock([]byte) error            { return errUnsupported }
+
+func (leaseSigner) Add(agent.AddedKey) error { return errUnsupported }
+
+func (leaseSigner) Remove(ssh.PublicKey) error { return errUnsupported }
+
+func (leaseSigner) RemoveAll() error { return errUnsupported }
+
+func (leaseSigner) Lock([]byte) error { return errUnsupported }
+
+func (leaseSigner) Unlock([]byte) error { return errUnsupported }
+
 func (leaseSigner) Signers() ([]ssh.Signer, error) { return nil, errUnsupported }
+
 func (leaseSigner) Extension(string, []byte) ([]byte, error) {
 	return nil, agent.ErrExtensionUnsupported
 }

@@ -47,6 +47,27 @@ Browse remote directories and configuration files on the same host.
 
 See the release notes for installation details.
 
+## Command line tools
+
+On macOS outside the Mac App Store, enable **Settings → Command Line Tools**. This creates a link in `~/.local/bin`. Add the directory to your `PATH` if needed.
+
+**Once enabled, local programs running as you, including AI assistants, can read all hosts and notes and use available credentials for SSH without per-host approval.** Disabling access blocks new requests and revokes temporary signing sockets. Established SSH sessions stay connected.
+
+```sh
+aterm status
+aterm hosts --search staging --json
+aterm hosts show staging
+aterm ssh staging
+aterm exec staging --non-interactive -- 'df -h'
+aterm exec staging -- 'bash -s' < script.sh
+aterm unlock
+aterm lock
+```
+
+Replace `staging` with an exact alias, name, address or host ID. Resolve ambiguous matches with `aterm ssh --id HOST_ID`. The CLI starts aTerm in the background when needed and shares its vault session. Unlocking from the terminal leaves the next launch’s auto-unlock preference unchanged.
+
+Enter passwords and passphrases in the terminal. For automation, use `--non-interactive` to fail if input or host key confirmation is required. Queries support `--json`. The `exec` command connects stdin, stdout and stderr directly to SSH and preserves its exit status. The remote shell interprets the command. See `aterm --help` for usage.
+
 ## Feedback and license
 
 Report bugs or suggest features in [GitHub Issues](https://github.com/huabeitech/aterm/issues). aTerm is licensed under [Apache 2.0](LICENSE).

@@ -1,4 +1,3 @@
-import { agentRequest, onAgentUnlock } from '../../api/agent'
 import { usePluginCatalog } from '../plugins/pluginCatalog'
 import type { ConnectionView } from '../workspace/ConnectionWorkspace'
 import { TerminalPluginWorkspace } from '../plugins/TerminalPluginBars'
@@ -179,13 +178,7 @@ export function useTerminalWorkbench(
       }
     }
     const offPlugin = desktop.plugins.onTerminalOpened(id => { void adopt(id) })
-    const offAgent = onAgentUnlock(async ({id}) => {
-      let unlocked = false
-      try { unlocked = await current.current.unlock() }
-      finally { await agentRequest('unlocked', id, unlocked).catch(() => {}) }
-    })
-    void agentRequest('ready').catch(() => {})
-    return () => { offAgent(); offPlugin() }
+    return offPlugin
   }, [])
   function activate(id: string) {
     tabs.setActiveWorkspaceTab(`terminal:${id}`)

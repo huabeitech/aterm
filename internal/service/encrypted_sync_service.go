@@ -161,6 +161,28 @@ func (s *SyncService) SetUpSecureData(ctx context.Context, password string) (Enc
 	return EncryptedSyncResult{HostCount: info.HostCount, DirectoryCount: info.DirectoryCount}, nil
 }
 
+// UnlockLocalSession only opens the local vault. A terminal prompt must not
+// enroll a new Keychain credential, contact iCloud or present system UI.
+func (s *SyncService) UnlockLocalSession(ctx context.Context, password string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	data, err := os.ReadFile(s.localVaultPath)
+	if err != nil {
+		return err
+	}
+	opened, key, err := s.vaultStore.Unlock(data, password)
+	if err != nil {
+		return err
+	}
+	defer clear(key)
+	if err = ctx.Err(); err != nil {
+		return err
+	}
+	s.activateVaultSession(opened, key, data)
+	return nil
+}
+
 func (s *SyncService) UnlockSecureData(ctx context.Context, password string) (EncryptedSyncResult, error) {
 	if err := ctx.Err(); err != nil {
 		return EncryptedSyncResult{}, err
@@ -358,6 +380,19 @@ func (s *SyncService) DeleteICloudBackupWithConfirmation(ctx context.Context, co
 	return err
 }
 
+// An automatic lookup must never prompt the user. Scoped profiles still
+// use their own account in the underlying credential store.
+func readAutoUnlockKey(store PasswordStore, account string) (string, error) {
+	switch s := store.(type) {
+	case scopedSecretStore:
+		return readAutoUnlockKey(s.store, s.prefix+account)
+	case interface{ getWithoutUI(string) (string, error) }:
+		return s.getWithoutUI(account)
+	default:
+		return store.Get(account)
+	}
+}
+
 func (s *SyncService) TryAutoUnlockSecureData(ctx context.Context) AutoUnlockResult {
 	if disabled, err := s.autoUnlockDisabled(); err != nil {
 		return s.setAutoUnlockResult(AutoUnlockResult{Status: AutoUnlockVaultUnavailable, Message: "Unable to read Auto Unlock settings."})
@@ -373,7 +408,7 @@ func (s *SyncService) TryAutoUnlockSecureData(ctx context.Context) AutoUnlockRes
 	} else if err != nil {
 		return s.setAutoUnlockResult(AutoUnlockResult{Status: AutoUnlockVaultUnavailable, Message: "Protected data is unavailable on this Mac."})
 	}
-	value, err := s.passwordStore.Get(VaultUnlockAccount)
+	value, err := readAutoUnlockKey(s.passwordStore, VaultUnlockAccount)
 	if err != nil || strings.TrimSpace(value) == "" {
 		return s.setAutoUnlockResult(s.autoUnlockResultForPasswordStoreError(err))
 	}
@@ -871,4 +906,23 @@ func (s *SyncService) backupLocalVault() (string, error) {
 	}
 	complete = true
 	return path, nil
+}
+
+// LockSecureData drops the shared session without changing the user's next-launch preference.
+func (s *SyncService) LockSecureData() {
+	s.encryptedSyncMu.Lock()
+	defer s.encryptedSyncMu.Unlock()
+	if s.hostPasswordStore != nil {
+		s.hostPasswordStore.Deactivate()
+	}
+	if s.vaultSession != nil {
+		clear(s.vaultSession.key)
+		s.vaultSession = nil
+	}
+}
+
+func (s *SyncService) VaultUnlocked() bool {
+	s.encryptedSyncMu.Lock()
+	defer s.encryptedSyncMu.Unlock()
+	return s.vaultSession != nil
 }

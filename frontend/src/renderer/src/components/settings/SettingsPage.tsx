@@ -1,5 +1,5 @@
 import { SettingsGroup, SettingRow } from './SettingsGroup'
-import { AgentAccess } from './AgentAccess'
+import { CommandLineTools } from './CommandLineTools'
 import { platformFeatures } from '../../../../shared/platformFeatures'
 import { PluginManagement } from '../../features/plugins/PluginManagement'
 import { ThemeManagement } from './ThemeManagement'
@@ -9,7 +9,7 @@ import { t, i18n } from '../../../../shared/i18n'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import {
-  Bot,
+  SquareTerminal,
   Puzzle,
   Settings2,
   KeyRound,
@@ -89,7 +89,7 @@ export function SettingsPage({
     { key: 'general', label: t('settings:general'), icon: Settings2 },
     { key: 'ssh', label: 'SSH', icon: KeyRound },
     ...(platform === 'darwin' && status && !status.macAppStoreBuild
-      ? [{ key: 'ai', label: t('native:agent.section'), icon: Bot } as const]
+      ? [{ key: 'cli', label: t('native:cli.section'), icon: SquareTerminal } as const]
       : []),
     { key: 'security', label: t('settings:security'), icon: ShieldCheck },
     { key: 'backup', label: t('settings:backup'), icon: Cloud },
@@ -361,7 +361,7 @@ export function SettingsPage({
                     )}
                   </>
                 )}
-                {activeSection === 'ai' && <AgentAccess />}
+                {activeSection === 'cli' && <CommandLineTools version={version} />}
                 {activeSection === 'security' && (
                   <>
                     <SettingsGroup

@@ -3,7 +3,7 @@
 package service
 
 /*
-#cgo LDFLAGS: -framework Security -framework CoreFoundation
+#cgo LDFLAGS: -framework Security -framework CoreFoundation -framework LocalAuthentication
 #include <Security/Security.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <stdlib.h>
@@ -34,11 +34,15 @@ static OSStatus password_set(const char *service_name, const char *account, cons
 	return status;
 }
 
-static OSStatus password_get(const char *service_name, const char *account, char **out, size_t *length) {
+extern CFTypeRef atermSilentAuthenticationContext(void);
+
+static OSStatus password_get(const char *service_name, const char *account, char **out, size_t *length, int silent) {
 	CFStringRef service = cfstr(service_name), key = cfstr(account);
-	const void *keys[] = { kSecClass, kSecAttrService, kSecAttrAccount, kSecReturnData };
-	const void *values[] = { kSecClassGenericPassword, service, key, kCFBooleanTrue };
-	CFDictionaryRef query = CFDictionaryCreate(NULL, keys, values, 4, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	const void *keys[] = { kSecClass, kSecAttrService, kSecAttrAccount, kSecReturnData, kSecUseAuthenticationContext };
+	CFTypeRef context = silent ? atermSilentAuthenticationContext() : NULL;
+	const void *values[] = { kSecClassGenericPassword, service, key, kCFBooleanTrue, context };
+	CFDictionaryRef query = CFDictionaryCreate(NULL, keys, values, silent ? 5 : 4, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	if (context) CFRelease(context);
 	CFTypeRef result = NULL;
 	OSStatus status = SecItemCopyMatching(query, &result);
 	if (status == errSecSuccess) {
@@ -88,13 +92,19 @@ func newPasswordStore(ctx context.Context) PasswordStore {
 }
 
 func (store keychainPasswordStore) Get(hostID string) (string, error) {
+	return store.read(hostID, 0)
+}
+func (store keychainPasswordStore) getWithoutUI(hostID string) (string, error) {
+	return store.read(hostID, 1)
+}
+func (store keychainPasswordStore) read(hostID string, silent C.int) (string, error) {
 	service := C.CString(keychainServiceName())
 	defer C.free(unsafe.Pointer(service))
 	account := C.CString(hostID)
 	defer C.free(unsafe.Pointer(account))
 	var value *C.char
 	var length C.size_t
-	status := C.password_get(service, account, &value, &length)
+	status := C.password_get(service, account, &value, &length, silent)
 	store.traceKeychain("get", hostID, int(status))
 	if status == errSecItemNotFound {
 		return "", ErrPasswordNotFound

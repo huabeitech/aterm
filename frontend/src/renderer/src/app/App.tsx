@@ -353,7 +353,7 @@ function Workbench({
     if (
       library.overlayOpen ||
       library.busy ||
-      (!searchOpenRef.current && document.querySelector('[role="dialog"]'))
+      (!searchOpenRef.current && document.querySelector('[role="dialog"]:not([data-slot="toast"])'))
     )
       return
     if (!searchOpenRef.current) searchOrigin.current = document.activeElement as HTMLElement | null

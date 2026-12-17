@@ -9,13 +9,16 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"ssh-connect/internal/agentbridge"
-	"ssh-connect/internal/desktop/keys"
-	"ssh-connect/internal/service"
 	"strconv"
 	"strings"
+
+	"ssh-connect/internal/desktop/keys"
+	"ssh-connect/internal/ipc"
+	"ssh-connect/internal/service"
 )
 
+var errPasswordRequired = errors.New("PASSWORD_REQUIRED")
+var errPassphraseRequired = errors.New("PASSPHRASE_REQUIRED")
 var sshAddress = regexp.MustCompile(`^[A-Za-z0-9_:][A-Za-z0-9_.:-]*$`)
 
 func sshPort(port int) int {
@@ -24,59 +27,77 @@ func sshPort(port int) int {
 	}
 	return port
 }
+
 func quoteProxyArg(s string) string { return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'" }
 
-func (a *App) agentCommand(ctx, lease context.Context, route service.AgentRoute) (*agentbridge.Connection, error) {
-	result := &agentbridge.Connection{Program: "/usr/bin/ssh", Env: map[string]string{"SSH_ASKPASS_REQUIRE": "never"}}
+func (a *App) sshCommand(ctx, lease context.Context, route service.SSHRoute, in ipc.Request, result *ipc.Result) error {
 	hosts := route.Hosts()
 	var proxy []string
 	for i := len(hosts) - 1; i >= 0; i-- {
 		h := hosts[i]
 		if !sshAddress.MatchString(h.HostName) || strings.ContainsAny(h.User, "\x00\r\n%") {
-			return nil, errors.New("INVALID_SSH_ENDPOINT")
+			return errors.New("INVALID_SSH_ENDPOINT")
 		}
-		args := []string{"-F", "/dev/null", "-o", "ForwardAgent=no", "-o", "StrictHostKeyChecking=ask", "-p", strconv.Itoa(sshPort(h.Port))}
+		args := []string{"-F", "/dev/null", "-o", "ForwardAgent=no", "-p", strconv.Itoa(sshPort(h.Port))}
+		if in.Batch {
+			args = append(args, "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes")
+		} else {
+			args = append(args, "-o", "StrictHostKeyChecking=ask")
+		}
+		if h.Compression {
+			args = append(args, "-C")
+		}
+		for _, opt := range []struct {
+			name  string
+			value int
+		}{{"ConnectTimeout", h.ConnectTimeout}, {"ServerAliveInterval", h.ServerAliveInterval}, {"ServerAliveCountMax", h.ServerAliveCountMax}} {
+			if opt.value > 0 {
+				args = append(args, "-o", opt.name+"="+strconv.Itoa(opt.value))
+			}
+		}
 		if os.Getenv("ATERM_DATA_DIR") != "" {
 			paths, err := defaultAppPaths()
 			if err != nil {
-				return nil, err
+				return err
 			}
 			file := filepath.Join(paths.sshDir, "known_hosts")
 			if strings.ContainsAny(file, "\r\n%\"\\") {
-				return nil, errors.New("INVALID_TRUST_PATH")
+				return errors.New("INVALID_TRUST_PATH")
 			}
 			args = append(args, "-o", "UserKnownHostsFile=\""+file+"\"")
 		}
 		if h.User != "" {
 			args = append(args, "-l", h.User)
 		}
-		mode := "local_identity"
+
 		switch {
 		case h.PasswordAuth:
-			mode = "user_password"
-			result.RequiresUserTerminal = true
+			if in.Batch {
+				return errPasswordRequired
+			}
 			args = append(args, "-o", "PubkeyAuthentication=no", "-o", "PreferredAuthentications=password,keyboard-interactive", "-o", "BatchMode=no")
 		case strings.HasPrefix(h.IdentityFile, keys.Prefix):
-			mode = "vault_signer"
-			signer, err := a.svc.ManagedAgentSigner(ctx, h.IdentityFile, func(ctx context.Context, prompt service.CredentialPrompt) ([]string, error) {
-				if err := a.waitForAgentWindow(ctx); err != nil {
-					return nil, err
+			signer, err := a.svc.ManagedSSHSigner(ctx, h.IdentityFile, func(context.Context, service.CredentialPrompt) ([]string, error) {
+				if pass, ok := in.Passphrases[h.IdentityFile]; ok {
+					return []string{pass}, nil
 				}
-				return a.credentialPrompter("agent")(ctx, prompt)
+				result.Identity = h.IdentityFile
+				result.Label = a.desktopKeys.IdentityName(h.IdentityFile)
+				return nil, errPassphraseRequired
 			})
 			if err != nil {
-				return nil, err
+				return err
 			}
 			socket, err := serveLeaseSigner(lease, signer)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			args = append(args, "-o", "IdentityAgent="+socket, "-o", "IdentityFile=none", "-o", "PreferredAuthentications=publickey")
 		case h.IdentityFile != "":
 			if strings.ContainsAny(h.IdentityFile, "\r\n%") {
-				return nil, errors.New("INVALID_IDENTITY_PATH")
+				return errors.New("INVALID_IDENTITY_PATH")
 			}
-			args = append(args, "-i", h.IdentityFile)
+			args = append(args, "-o", "IdentitiesOnly=yes", "-i", h.IdentityFile)
 		}
 		if len(proxy) > 0 {
 			escaped := make([]string, len(proxy))
@@ -87,12 +108,11 @@ func (a *App) agentCommand(ctx, lease context.Context, route service.AgentRoute)
 		}
 		if i == 0 {
 			result.Args = append(args, "--", h.HostName)
-			result.AuthMode = mode
 			break
 		}
 		target := hosts[i-1]
-		proxy = append([]string{result.Program}, args...)
+		proxy = append([]string{"/usr/bin/ssh"}, args...)
 		proxy = append(proxy, "-W", net.JoinHostPort(target.HostName, strconv.Itoa(sshPort(target.Port))), "--", h.HostName)
 	}
-	return result, nil
+	return nil
 }

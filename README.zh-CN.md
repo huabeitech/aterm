@@ -47,6 +47,27 @@ aTerm 是一款面向服务器管理的终端应用，也是 Termius 的替代�
 
 更多安装说明见对应版本的发布说明。
 
+## 命令行工具
+
+macOS 非 App Store 版可在「设置 → 命令行工具」中启用 CLI。首次启用会将 `aterm` 链接到 `~/.local/bin`。如果找不到命令，请将该目录加入 `PATH`。
+
+**启用后，当前用户下的本机程序（包括 AI 助手）可以读取所有主机和备注，使用可用凭据建立 SSH 连接，无需逐台授权。** 关闭开关会阻止新请求并撤销临时签名，已连接的 SSH 会话继续运行。
+
+```sh
+aterm status
+aterm hosts --search staging --json
+aterm hosts show staging
+aterm ssh staging
+aterm exec staging --non-interactive -- 'df -h'
+aterm exec staging -- 'bash -s' < script.sh
+aterm unlock
+aterm lock
+```
+
+将 `staging` 换成主机别名、名称、地址或 ID。多个结果匹配时用 `aterm ssh --id HOST_ID` 指定目标。CLI 会按需在后台启动 aTerm，与桌面端共享保险库。解锁只影响当前会话，不修改下次启动的自动解锁偏好。
+
+密码和私钥口令在终端输入。自动化请使用 `--non-interactive`，需要人工输入或遇到未知 SSH 主机指纹时命令会失败。查询命令支持 `--json`。`exec` 直接传递标准输入、输出、错误和 SSH 退出码，远程命令由远端 Shell 解析。运行 `aterm --help` 查看用法。
+
 ## 反馈与许可证
 
 欢迎在 [GitHub Issues](https://github.com/huabeitech/aterm/issues) 提交问题或建议。aTerm 采用 [Apache 2.0 许可证](LICENSE)。

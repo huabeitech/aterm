@@ -20,7 +20,7 @@ func main() {
 		}
 		return
 	}
-	background := runtime.GOOS == "darwin" && service.LocalTerminalAvailable() && len(os.Args) >= 2 && os.Args[1] == "--agent-background"
+	background := runtime.GOOS == "darwin" && service.LocalTerminalAvailable() && len(os.Args) >= 2 && os.Args[1] == "--background"
 	if background && len(os.Args) == 3 {
 		if err := os.Setenv("ATERM_DATA_DIR", os.Args[2]); err != nil {
 			log.Fatal(err)

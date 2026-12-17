@@ -9,6 +9,7 @@ import { PasswordInput } from '@/components/ui/desktop'
 import { useAppUI } from '@/components/ui/confirm-provider'
 import { useEffect, useState } from 'react'
 
+import { onVaultChanged } from '../../api/cli'
 import { desktop } from '../../api/app'
 import type { IntegrationStatus } from '../../../../shared/contracts/integration'
 export function useIntegration(unlock: () => Promise<boolean>, afterRestore: () => Promise<void>) {
@@ -20,7 +21,9 @@ export function useIntegration(unlock: () => Promise<boolean>, afterRestore: () 
     setStatus(await desktop.integration.status())
   }
   useEffect(() => {
-    void refresh().catch((error) => message.error(error.message))
+    const reload = () => void refresh().catch((error) => message.error(error.message))
+    reload()
+    return onVaultChanged(reload)
   }, [i18n.language])
   async function run(
     operation: () => Promise<IntegrationStatus>,

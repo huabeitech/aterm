@@ -12,17 +12,17 @@ import (
 // Dispatch is explicit: the webview cannot reflectively invoke arbitrary Go methods.
 func (a *App) DesktopRequest(ctx context.Context, channel string, args []json.RawMessage) (any, error) {
 	switch channel {
-	case "agent:request":
+	case "cli:request":
 		window, _ := ctx.Value(application.WindowKey).(application.Window)
 		main := a.mainWindow()
 		if window == nil || main == nil || window.ID() != main.ID() {
 			return nil, errors.New("MAIN_WINDOW_REQUIRED")
 		}
-		op, rest, err := operation(args)
+		op, _, err := operation(args)
 		if err != nil {
 			return nil, err
 		}
-		return a.agentDesktop(op, rest)
+		return a.cliDesktop(op)
 	case "app:bootstrap":
 		return a.desktopBootstrap()
 	case "app:info":
